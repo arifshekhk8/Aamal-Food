@@ -1,0 +1,125 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Home | Aamal Foods{% endblock title %}
+
+<!-- Banner Slider -->
+{% block banner_slider %}
+<div id="carouselExampleDark" class="carousel carousel-dark slide" data-bs-ride="carousel">
+  <!-- Indicators -->
+  <div class="carousel-indicators">
+    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="0" class="active"
+      aria-current="true" aria-label="Slide 1"></button>
+    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="1" aria-label="Slide 2"></button>
+    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="2" aria-label="Slide 3"></button>
+  </div>
+
+  <!-- Carousel Inner -->
+  <div class="carousel-inner">
+    <!-- Slide 1 -->
+    <div class="carousel-item active" data-bs-interval="5000">
+      <img src="{% static 'app/images/banner/b1.png' %}" class="d-block w-100 rounded shadow" alt="banner image">
+      <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-3 rounded">
+        <h2 class="fw-bold text-light">Freshly Baked Everyday</h2>
+        <p class="text-light">Enjoy the taste of perfection – breads, cakes, and sweets made just for you.</p>
+        <a href="{% url 'category' 'BB' %}" class="btn btn-warning btn-lg mt-2">Shop Now</a>
+      </div>
+    </div>
+
+    <!-- Slide 2 -->
+    <div class="carousel-item" data-bs-interval="4000">
+      <img src="{% static 'app/images/banner/b2.jpg' %}" class="d-block w-100 rounded shadow" alt="banner image">
+      <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 p-3 rounded">
+        <h2 class="fw-bold text-light">Custom Celebration Cakes</h2>
+        <p class="text-light">Order personalized cakes that make every occasion unforgettable.</p>
+        <a href="{% url 'category' 'CC' %}" class="btn btn-danger btn-lg mt-2">Order Now</a>
+      </div>
+    </div>
+
+<!-- Slide 3 -->
+<div class="carousel-item" data-bs-interval="4000">
+  <img src="{% static 'app/images/banner/b3.png' %}" class="d-block w-100 rounded shadow" alt="banner image">
+  <div class="carousel-caption d-none d-md-block p-4 rounded text-start" 
+       style="background: transparent; color: #070000ff; left: 5%; right: auto;">
+    <h2 class="fw-bold">Sweet Moments Delivered</h2>
+    <p>Fast and fresh delivery right to your doorstep within 2-3 hours.</p>
+    <a href="{% url 'category' 'SW' %}" class="btn btn-success btn-lg mt-2">Explore Sweets</a>
+  </div>
+</div>
+  </div>
+
+  <!-- Controls -->
+  <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="prev">
+    <i class="fa fa-chevron-left fa-2x text-dark"></i>
+    <span class="visually-hidden">Previous</span>
+  </button>
+  <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="next">
+    <i class="fa fa-chevron-right fa-2x text-dark"></i>
+    <span class="visually-hidden">Next</span>
+  </button>
+</div>
+{% endblock banner_slider %}
+
+<!-- Information Section -->
+{% block information %}
+<div class="container mt-5">
+  <div class="row bg-light text-center p-5 text-dark border-bottom shadow">
+    <h1>What Makes Us Different</h1>
+    <small class="fs-5">
+      At Aamal Bakery, we’re committed to delivering exceptional quality, unmatched freshness, and customer-first service.  
+      <br>🌟 Freshly baked goods every day  
+      <br>🚚 On-demand delivery within 2-3 hours  
+      <br>❤️ Custom cakes crafted with care  
+    </small>
+  </div>
+</div>
+{% endblock information %}
+
+<!-- Categories Section -->
+{% block main-content %}
+<div class="container mt-5 text-center">
+  <h2 class="section-title">Our Categories</h2>
+  <p class="section-subtitle">
+    Skip the line and get your favorite desserts delivered to your doorstep.
+  </p>
+
+  <div class="categories-grid mt-4">
+    <div class="category-item">
+      <a href="{% url 'category' 'BB' %}">
+        <img src="{% static 'app/images/category/Brea-Category.png' %}" alt="Breads & Buns" class="img-fluid rounded shadow">
+        <span class="category-label">BREADS & BUNS</span>
+      </a>
+    </div>
+    <div class="category-item">
+      <a href="{% url 'category' 'CO' %}">
+        <img src="{% static 'app/images/category/Cookies-Category.png' %}" alt="Cookies" class="img-fluid rounded shadow">
+        <span class="category-label">COOKIES</span>
+      </a>
+    </div>
+    <div class="category-item">
+      <a href="{% url 'category' 'SA' %}">
+        <img src="{% static 'app/images/category/Sa-Category-Image.png' %}" alt="Savories" class="img-fluid rounded shadow">
+        <span class="category-label">SAVORIES</span>
+      </a>
+    </div>
+    <div class="category-item">
+      <a href="{% url 'category' 'CC' %}">
+        <img src="{% static 'app/images/category/Celebration-cake-Category.png' %}" alt="Celebration Cakes" class="img-fluid rounded shadow">
+        <span class="category-label">CELEBRATION CAKES</span>
+      </a>
+    </div>
+    <div class="category-item">
+      <a href="{% url 'category' 'DS' %}">
+        <img src="{% static 'app/images/category/Dry-Sweets-Category.png' %}" alt="Dry Sweets" class="img-fluid rounded shadow">
+        <span class="category-label">DRY SWEETS</span>
+      </a>
+    </div>
+    <div class="category-item">
+      <a href="{% url 'category' 'SW' %}">
+        <img src="{% static 'app/images/category/Sweets-Category.png' %}" alt="Sweets" class="img-fluid rounded shadow">
+        <span class="category-label">SWEETS</span>
+      </a>
+    </div>
+  </div>
+</div>
+<br><br>
+{% endblock main-content %}

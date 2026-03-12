@@ -1,0 +1,251 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Payment Receipt #{{ payment.id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        #receipt-container, #receipt-container * {
+            visibility: visible;
+        }
+        #receipt-container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .no-print {
+            display: none !important;
+        }
+    }
+    
+    .receipt-header {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    
+    .receipt-logo {
+        max-width: 150px;
+        margin-bottom: 10px;
+    }
+    
+    .receipt-title {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+    
+    .receipt-subtitle {
+        font-size: 16px;
+        color: #666;
+        margin-bottom: 20px;
+    }
+    
+    .receipt-body {
+        margin-bottom: 30px;
+    }
+    
+    .receipt-section {
+        margin-bottom: 20px;
+    }
+    
+    .receipt-section-title {
+        font-weight: bold;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 5px;
+        margin-bottom: 10px;
+    }
+    
+    .receipt-footer {
+        margin-top: 30px;
+        text-align: center;
+        font-size: 14px;
+        color: #666;
+    }
+    
+    .receipt-signature {
+        margin-top: 50px;
+        border-top: 1px dotted #000;
+        width: 200px;
+        text-align: center;
+        padding-top: 5px;
+    }
+    
+    .receipt-barcode {
+        text-align: center;
+        margin-top: 20px;
+    }
+    
+    .receipt-paper {
+        background-color: white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        padding: 30px;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4 no-print">
+        <h1 class="h3 mb-0 text-gray-800">Payment Receipt</h1>
+        <div>
+            <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to List</a>
+            <button onclick="window.print()" class="btn btn-primary"><i class="fas fa-print fa-sm"></i> Print Receipt</button>
+            <button id="downloadPDF" class="btn btn-success"><i class="fas fa-download fa-sm"></i> Download PDF</button>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-body p-0">
+                    <div id="receipt-container" class="receipt-paper m-4">
+                        <div class="receipt-header">
+                            <img src="/static/app/images/logo.png" alt="Company Logo" class="receipt-logo">
+                            <h1 class="receipt-title">Amal Foods</h1>
+                            <p class="receipt-subtitle">Payment Receipt</p>
+                        </div>
+                        
+                        <div class="receipt-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="receipt-section">
+                                        <h5 class="receipt-section-title">Receipt Information</h5>
+                                        <p><strong>Receipt Number:</strong> RCP-{{ payment.id }}</p>
+                                        <p><strong>Date:</strong> {{ payment.created_at|date:"F d, Y" }}</p>
+                                        <p><strong>Time:</strong> {{ payment.created_at|time:"H:i:s" }}</p>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="receipt-section">
+                                        <h5 class="receipt-section-title">Payment Information</h5>
+                                        <p><strong>Payment ID:</strong> {{ payment.id }}</p>
+                                        <p><strong>Payment Method:</strong> {{ payment.get_payment_method_display }}</p>
+                                        <p><strong>Status:</strong> 
+                                            <span class="badge badge-{% if payment.payment_status == 'verified' %}success{% elif payment.payment_status == 'pending' %}warning{% else %}danger{% endif %}">
+                                                {{ payment.get_payment_status_display }}
+                                            </span>
+                                        </p>
+                                        {% if payment.transaction_id %}
+                                        <p><strong>Transaction ID:</strong> {{ payment.transaction_id }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {% if order %}
+                            <div class="receipt-section">
+                                <h5 class="receipt-section-title">Order Information</h5>
+                                <p><strong>Order Number:</strong> {{ order.id }}</p>
+                                <p><strong>Customer:</strong> {{ order.customer.name }}</p>
+                                <p><strong>Order Date:</strong> {{ order.created_at|date:"F d, Y" }}</p>
+                                <p><strong>Order Status:</strong> {{ order.get_status_display }}</p>
+                            </div>
+                            
+                            <div class="receipt-section">
+                                <h5 class="receipt-section-title">Order Items</h5>
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Quantity</th>
+                                            <th>Price</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in order.get_order_items %}
+                                        <tr>
+                                            <td>{{ item.product.title }}</td>
+                                            <td>{{ item.quantity }}</td>
+                                            <td>৳{{ item.price }}</td>
+                                            <td>৳{{ item.total_price }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <th colspan="3" class="text-right">Total Amount:</th>
+                                            <th>৳{{ payment.amount }}</th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                            {% endif %}
+                            
+                            {% if payment.verification %}
+                            <div class="receipt-section">
+                                <h5 class="receipt-section-title">Verification Information</h5>
+                                <p><strong>Verified By:</strong> {{ payment.verification.verified_by.get_full_name|default:payment.verification.verified_by.username }}</p>
+                                <p><strong>Verification Date:</strong> {{ payment.verification.verification_date|date:"F d, Y H:i" }}</p>
+                                {% if payment.verification.notes %}
+                                <p><strong>Notes:</strong> {{ payment.verification.notes }}</p>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="receipt-footer">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="receipt-signature">
+                                        Customer Signature
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="receipt-signature">
+                                        Authorized Signature
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="receipt-barcode mt-4">
+                                <svg id="barcode"></svg>
+                            </div>
+                            
+                            <p class="mt-4">Thank you for your business!</p>
+                            <p>This is a computer-generated receipt and does not require a physical signature.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // Generate barcode
+        JsBarcode("#barcode", "RCP-{{ payment.id }}", {
+            format: "CODE128",
+            lineColor: "#000",
+            width: 2,
+            height: 50,
+            displayValue: true
+        });
+        
+        // Download PDF
+        $("#downloadPDF").click(function() {
+            const element = document.getElementById('receipt-container');
+            const opt = {
+                margin: 10,
+                filename: 'payment-receipt-{{ payment.id }}.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            html2pdf().set(opt).from(element).save();
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends 'admin_panel/base.html' %}
+{% load static %}
+
+{% block title %}Payment Reminders{% endblock %}
+
+{% block extra_css %}
+<!-- DataTables CSS -->
+<link href="https://cdn.datatables.net/1.11.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+<style>
+    .reminder-sent {
+        background-color: #d4edda;
+    }
+    .reminder-pending {
+        background-color: #fff3cd;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- DataTables JavaScript -->
+<script src="https://cdn.datatables.net/1.11.5/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.11.5/js/dataTables.bootstrap5.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-2 text-gray-800">Payment Reminders</h1>
+    <p class="mb-4">Manage payment reminders for pending payments.</p>
+
+    <!-- Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Search & Filter</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" class="form-inline">
+                <div class="form-group mb-2 mr-2">
+                    <label for="status" class="sr-only">Payment Status</label>
+                    <select name="status" id="status" class="form-control">
+                        <option value="">All Statuses</option>
+                        <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="reminder_sent" {% if request.GET.status == 'reminder_sent' %}selected{% endif %}>Reminder Sent</option>
+                    </select>
+                </div>
+                <div class="form-group mb-2 mr-2">
+                    <label for="days_overdue" class="sr-only">Days Overdue</label>
+                    <select name="days_overdue" id="days_overdue" class="form-control">
+                        <option value="">All Days Overdue</option>
+                        <option value="7" {% if request.GET.days_overdue == '7' %}selected{% endif %}>7+ Days</option>
+                        <option value="14" {% if request.GET.days_overdue == '14' %}selected{% endif %}>14+ Days</option>
+                        <option value="30" {% if request.GET.days_overdue == '30' %}selected{% endif %}>30+ Days</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary mb-2">Apply</button>
+                <a href="{% url 'admin_panel:payment_reminders' %}" class="btn btn-secondary mb-2 ml-2">Reset</a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pending Payments Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">Pending Payments</h6>
+            <div>
+                <button id="sendAllReminders" class="btn btn-warning btn-sm"><i class="fas fa-envelope"></i> Send All Reminders</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" id="pendingPaymentsTable" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAll"></th>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Amount</th>
+                            <th>Due Date</th>
+                            <th>Days Overdue</th>
+                            <th>Last Reminder</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr class="{% if payment.last_reminder %}reminder-sent{% else %}reminder-pending{% endif %}">
+                            <td><input type="checkbox" class="payment-checkbox" value="{{ payment.id }}"></td>
+                            <td>{% if payment.order %}{{ payment.order.id }}{% else %}-{% endif %}</td>
+                            <td>{% if payment.order %}{{ payment.order.customer.user.get_full_name }}{% else %}-{% endif %}</td>
+                            <td>{{ payment.amount }}</td>
+                            <td>{{ payment.due_date|date:"M d, Y" }}</td>
+                            <td>{{ payment.days_overdue }}</td>
+                            <td>{% if payment.last_reminder %}{{ payment.last_reminder|date:"M d, Y" }}{% else %}Never{% endif %}</td>
+                            <td>
+                                <span class="badge badge-{% if payment.last_reminder %}success{% else %}warning{% endif %}">
+                                    {% if payment.last_reminder %}Reminder Sent{% else %}No Reminder{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-warning send-reminder" data-id="{{ payment.id }}"><i class="fas fa-envelope"></i></button>
+                                <a href="{% url 'admin_panel:payment_detail' payment.id %}" class="btn btn-sm btn-info"><i class="fas fa-eye"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center">No pending payments found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Send Reminder Modal -->
+<div class="modal fade" id="reminderModal" tabindex="-1" role="dialog" aria-labelledby="reminderModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="reminderModalLabel">Send Payment Reminder</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="reminderForm" method="post">
+                {% csrf_token %}
+                <input type="hidden" name="payment_ids" id="paymentIds">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="reminderSubject">Subject</label>
+                        <input type="text" class="form-control" id="reminderSubject" name="subject" value="Payment Reminder: Your Order #[Order ID]">
+                    </div>
+                    <div class="form-group">
+                        <label for="reminderMessage">Message</label>
+                        <textarea class="form-control" id="reminderMessage" name="message" rows="5">Dear [Customer Name],
+
+This is a friendly reminder that payment for your order #[Order ID] in the amount of [Amount] is overdue.
+
+Please complete your payment at your earliest convenience to avoid any service interruptions.
+
+Thank you,
+Amal Foods Team</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Send Reminder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<script>
+    $(document).ready(function() {
+        // Initialize DataTable
+        if ($.fn.DataTable) {
+            $('#pendingPaymentsTable').DataTable();
+        }
+        
+        // Select All Checkbox
+        $('#selectAll').change(function() {
+            $('.payment-checkbox').prop('checked', $(this).prop('checked'));
+        });
+        
+        // Individual Send Reminder Button
+        $('.send-reminder').click(function() {
+            const paymentId = $(this).data('id');
+            $('#paymentIds').val(paymentId);
+            $('#reminderModal').modal('show');
+        });
+        
+        // Send All Reminders Button
+        $('#sendAllReminders').click(function() {
+            const selectedPayments = [];
+            $('.payment-checkbox:checked').each(function() {
+                selectedPayments.push($(this).val());
+            });
+            
+            if (selectedPayments.length === 0) {
+                alert('Please select at least one payment to send reminders.');
+                return;
+            }
+            
+            $('#paymentIds').val(selectedPayments.join(','));
+            $('#reminderModal').modal('show');
+        });
+        
+        // Handle form submission
+        $('#reminderForm').submit(function(e) {
+            e.preventDefault();
+            
+            $.ajax({
+                url: '{% url "admin_panel:send_payment_reminder" %}',
+                type: 'POST',
+                data: $(this).serialize(),
+                success: function(response) {
+                    $('#reminderModal').modal('hide');
+                    alert('Reminders sent successfully!');
+                    location.reload();
+                },
+                error: function(xhr) {
+                    alert('Error sending reminders. Please try again.');
+                }
+            });
+        });
+    });
+</script>

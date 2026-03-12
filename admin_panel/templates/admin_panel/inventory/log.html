@@ -1,0 +1,183 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Inventory Log - Admin Panel{% endblock %}
+
+{% block page_title %}Inventory Log: {{ inventory_item.product.title }}{% endblock %}
+
+{% block content %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Inventory History</h6>
+        <a href="{% url 'admin_panel:inventory_list' %}" class="btn btn-sm btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Inventory
+        </a>
+    </div>
+    <div class="card-body">
+        <!-- Product Info Card -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2">
+                        {% if inventory_item.product.product_image %}
+                        <img src="{{ inventory_item.product.product_image.url }}" alt="{{ inventory_item.product.title }}" class="img-fluid rounded">
+                        {% else %}
+                        <div style="width: 100%; height: 120px; background-color: #e9ecef; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-image fa-3x text-secondary"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-10">
+                        <h5>{{ inventory_item.product.title }}</h5>
+                        <p class="text-muted">{{ inventory_item.product.description|truncatechars:150 }}</p>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <small class="text-muted">Category</small>
+                                <p>{{ inventory_item.product.get_category_display }}</p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">Current Stock</small>
+                                <p>{{ inventory_item.quantity }}</p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">Price</small>
+                                <p>৳{{ inventory_item.product.selling_price }}</p>
+                            </div>
+                            <div class="col-md-3">
+                                <small class="text-muted">Status</small>
+                                <p>
+                                    {% if inventory_item.quantity <= 0 %}
+                                    <span class="badge bg-danger">Out of Stock</span>
+                                    {% elif inventory_item.quantity <= inventory_item.low_stock_threshold %}
+                                    <span class="badge bg-warning">Low Stock</span>
+                                    {% elif inventory_item.expiry_date and inventory_item.expiry_date|date:'Y-m-d' <= expiring_soon_date|date:'Y-m-d' %}
+                                    <span class="badge bg-warning">Expiring Soon</span>
+                                    {% else %}
+                                    <span class="badge bg-success">In Stock</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Stock Form -->
+        <div class="card mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Update Stock</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'admin_panel:inventory_update_stock' inventory_item.id %}">
+                    {% csrf_token %}
+                    <div class="row align-items-end">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="id_quantity_change" class="form-label">Quantity Change</label>
+                                <input type="number" class="form-control" id="id_quantity_change" name="quantity_change" required>
+                                <div class="form-text">Use positive number to add stock, negative to remove</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_notes" class="form-label">Notes</label>
+                                <input type="text" class="form-control" id="id_notes" name="notes" placeholder="Reason for stock change">
+                            </div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="mb-3">
+                                <button type="submit" class="btn btn-primary w-100">Update</button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Inventory Log Table -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Previous Quantity</th>
+                        <th>Change</th>
+                        <th>New Quantity</th>
+                        <th>Updated By</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in inventory_logs %}
+                    <tr>
+                        <td>{{ log.timestamp|date:"M d, Y H:i" }}</td>
+                        <td>{{ log.previous_quantity }}</td>
+                        <td>
+                            {% if log.quantity_change > 0 %}
+                            <span class="text-success">+{{ log.quantity_change }}</span>
+                            {% elif log.quantity_change < 0 %}
+                            <span class="text-danger">{{ log.quantity_change }}</span>
+                            {% else %}
+                            <span>{{ log.quantity_change }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ log.new_quantity }}</td>
+                        <td>{{ log.updated_by.username }}</td>
+                        <td>{{ log.notes|default:"--" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No inventory logs found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if inventory_logs.has_other_pages %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mt-4">
+                {% if inventory_logs.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ inventory_logs.previous_page_number }}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for i in inventory_logs.paginator.page_range %}
+                {% if inventory_logs.number == i %}
+                <li class="page-item active"><a class="page-link" href="#">{{ i }}</a></li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}">{{ i }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if inventory_logs.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ inventory_logs.next_page_number }}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

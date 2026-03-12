@@ -1,0 +1,701 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Reports{% endblock %}
+
+{% block extra_css %}
+<style>
+    .report-card {
+        transition: transform 0.3s;
+    }
+    .report-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    }
+    .report-icon {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Reports</h1>
+    </div>
+
+    <!-- Report Categories -->
+    <div class="row mb-4">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Report Categories</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <!-- Sales Reports -->
+                        <div class="col-lg-3 col-md-6 mb-4">
+                            <div class="card border-left-primary shadow h-100 py-2 report-card">
+                                <div class="card-body text-center">
+                                    <div class="report-icon text-primary">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Sales Reports</div>
+                                    <p class="mt-2 mb-3">Revenue, sales trends, and product performance</p>
+                                    <a href="#" class="btn btn-primary btn-sm" data-toggle="collapse" data-target="#salesReports" aria-expanded="false">
+                                        View Reports
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Inventory Reports -->
+                        <div class="col-lg-3 col-md-6 mb-4">
+                            <div class="card border-left-success shadow h-100 py-2 report-card">
+                                <div class="card-body text-center">
+                                    <div class="report-icon text-success">
+                                        <i class="fas fa-boxes"></i>
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Inventory Reports</div>
+                                    <p class="mt-2 mb-3">Stock levels, movement, and valuation</p>
+                                    <a href="#" class="btn btn-success btn-sm" data-toggle="collapse" data-target="#inventoryReports" aria-expanded="false">
+                                        View Reports
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Customer Reports -->
+                        <div class="col-lg-3 col-md-6 mb-4">
+                            <div class="card border-left-info shadow h-100 py-2 report-card">
+                                <div class="card-body text-center">
+                                    <div class="report-icon text-info">
+                                        <i class="fas fa-users"></i>
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Customer Reports</div>
+                                    <p class="mt-2 mb-3">Customer activity, retention, and demographics</p>
+                                    <a href="#" class="btn btn-info btn-sm" data-toggle="collapse" data-target="#customerReports" aria-expanded="false">
+                                        View Reports
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Financial Reports -->
+                        <div class="col-lg-3 col-md-6 mb-4">
+                            <div class="card border-left-warning shadow h-100 py-2 report-card">
+                                <div class="card-body text-center">
+                                    <div class="report-icon text-warning">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Financial Reports</div>
+                                    <p class="mt-2 mb-3">Payments, expenses, and profit margins</p>
+                                    <a href="#" class="btn btn-warning btn-sm" data-toggle="collapse" data-target="#financialReports" aria-expanded="false">
+                                        View Reports
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Sections (Collapsible) -->
+    <div class="row">
+        <div class="col-lg-12">
+            <!-- Sales Reports Section -->
+            <div class="collapse mb-4" id="salesReports">
+                <div class="card shadow">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-primary">Sales Reports</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Sales Summary Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Sales Summary</h5>
+                                        <p class="card-text">Overview of sales performance with key metrics.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_sales_summary' %}">
+                                            <div class="form-group">
+                                                <label for="period">Time Period</label>
+                                                <select class="form-control" id="period" name="period">
+                                                    <option value="daily">Daily</option>
+                                                    <option value="weekly">Weekly</option>
+                                                    <option value="monthly" selected>Monthly</option>
+                                                    <option value="yearly">Yearly</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Product Sales Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Product Sales</h5>
+                                        <p class="card-text">Detailed breakdown of sales by product.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_product_sales' %}">
+                                            <div class="form-group">
+                                                <label for="product_category">Product Category</label>
+                                                <select class="form-control" id="product_category" name="category">
+                                                    <option value="all">All Categories</option>
+                                                    {% for category in product_categories %}
+                                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sales Trends Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Sales Trends</h5>
+                                        <p class="card-text">Analyze sales patterns and trends over time.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_sales_trends' %}">
+                                            <div class="form-group">
+                                                <label for="trend_type">Trend Type</label>
+                                                <select class="form-control" id="trend_type" name="trend_type">
+                                                    <option value="revenue">Revenue</option>
+                                                    <option value="units">Units Sold</option>
+                                                    <option value="orders">Order Count</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="comparison">Comparison</label>
+                                                <select class="form-control" id="comparison" name="comparison">
+                                                    <option value="none">No Comparison</option>
+                                                    <option value="previous_period">Previous Period</option>
+                                                    <option value="previous_year">Previous Year</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inventory Reports Section -->
+            <div class="collapse mb-4" id="inventoryReports">
+                <div class="card shadow">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-success">Inventory Reports</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Current Stock Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Current Stock</h5>
+                                        <p class="card-text">Current inventory levels and valuation.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_current_stock' %}">
+                                            <div class="form-group">
+                                                <label for="stock_filter">Filter</label>
+                                                <select class="form-control" id="stock_filter" name="filter">
+                                                    <option value="all">All Items</option>
+                                                    <option value="low_stock">Low Stock Items</option>
+                                                    <option value="out_of_stock">Out of Stock Items</option>
+                                                    <option value="overstocked">Overstocked Items</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="location">Location</label>
+                                                <select class="form-control" id="location" name="location">
+                                                    <option value="all">All Locations</option>
+                                                    {% for location in inventory_locations %}
+                                                    <option value="{{ location.id }}">{{ location.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-success btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Inventory Movement Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Inventory Movement</h5>
+                                        <p class="card-text">Track inventory changes over time.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_inventory_movement' %}">
+                                            <div class="form-group">
+                                                <label for="movement_type">Movement Type</label>
+                                                <select class="form-control" id="movement_type" name="movement_type">
+                                                    <option value="all">All Movements</option>
+                                                    <option value="additions">Additions</option>
+                                                    <option value="reductions">Reductions</option>
+                                                    <option value="adjustments">Adjustments</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="product">Product (Optional)</label>
+                                                <select class="form-control" id="product" name="product">
+                                                    <option value="">All Products</option>
+                                                    {% for product in products %}
+                                                    <option value="{{ product.id }}">{{ product.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-success btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Expiry Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Expiry Report</h5>
+                                        <p class="card-text">Items approaching or past expiration date.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_expiry' %}">
+                                            <div class="form-group">
+                                                <label for="expiry_period">Expiry Period</label>
+                                                <select class="form-control" id="expiry_period" name="period">
+                                                    <option value="expired">Already Expired</option>
+                                                    <option value="7days">Next 7 Days</option>
+                                                    <option value="30days">Next 30 Days</option>
+                                                    <option value="90days">Next 90 Days</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="category">Category (Optional)</label>
+                                                <select class="form-control" id="category" name="category">
+                                                    <option value="">All Categories</option>
+                                                    {% for category in product_categories %}
+                                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-success btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Reports Section -->
+            <div class="collapse mb-4" id="customerReports">
+                <div class="card shadow">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-info">Customer Reports</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Customer Activity Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Customer Activity</h5>
+                                        <p class="card-text">Customer ordering patterns and frequency.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_customer_activity' %}">
+                                            <div class="form-group">
+                                                <label for="activity_type">Activity Type</label>
+                                                <select class="form-control" id="activity_type" name="activity_type">
+                                                    <option value="orders">Orders</option>
+                                                    <option value="spending">Spending</option>
+                                                    <option value="frequency">Order Frequency</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="customer_segment">Customer Segment</label>
+                                                <select class="form-control" id="customer_segment" name="segment">
+                                                    <option value="all">All Customers</option>
+                                                    <option value="new">New Customers</option>
+                                                    <option value="returning">Returning Customers</option>
+                                                    <option value="inactive">Inactive Customers</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-info btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Customer Demographics Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Customer Demographics</h5>
+                                        <p class="card-text">Analysis of customer base by location and other factors.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_customer_demographics' %}">
+                                            <div class="form-group">
+                                                <label for="demographic_type">Demographic Type</label>
+                                                <select class="form-control" id="demographic_type" name="type">
+                                                    <option value="location">Location</option>
+                                                    <option value="order_size">Order Size</option>
+                                                    <option value="registration">Registration Date</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="active_only">Customer Status</label>
+                                                <select class="form-control" id="active_only" name="active_only">
+                                                    <option value="all">All Customers</option>
+                                                    <option value="active">Active Only</option>
+                                                    <option value="inactive">Inactive Only</option>
+                                                </select>
+                                            </div>
+                                            <button type="submit" class="btn btn-info btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Top Customers Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Top Customers</h5>
+                                        <p class="card-text">Identify your most valuable customers.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_top_customers' %}">
+                                            <div class="form-group">
+                                                <label for="metric">Ranking Metric</label>
+                                                <select class="form-control" id="metric" name="metric">
+                                                    <option value="revenue">Total Revenue</option>
+                                                    <option value="orders">Number of Orders</option>
+                                                    <option value="avg_order">Average Order Value</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="limit">Number of Customers</label>
+                                                <select class="form-control" id="limit" name="limit">
+                                                    <option value="10">Top 10</option>
+                                                    <option value="25">Top 25</option>
+                                                    <option value="50">Top 50</option>
+                                                    <option value="100">Top 100</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-info btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Reports Section -->
+            <div class="collapse mb-4" id="financialReports">
+                <div class="card shadow">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-warning">Financial Reports</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Payment Summary Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Payment Summary</h5>
+                                        <p class="card-text">Summary of all payment transactions.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_payment_summary' %}">
+                                            <div class="form-group">
+                                                <label for="payment_type">Payment Type</label>
+                                                <select class="form-control" id="payment_type" name="type">
+                                                    <option value="all">All Payments</option>
+                                                    <option value="order">Order Payments</option>
+                                                    <option value="salary">Salary Payments</option>
+                                                    <option value="supplier">Supplier Payments</option>
+                                                    <option value="refund">Refunds</option>
+                                                    <option value="other">Other Payments</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="payment_method">Payment Method</label>
+                                                <select class="form-control" id="payment_method" name="method">
+                                                    <option value="all">All Methods</option>
+                                                    <option value="cash">Cash</option>
+                                                    <option value="card">Card</option>
+                                                    <option value="bank_transfer">Bank Transfer</option>
+                                                    <option value="mobile_payment">Mobile Payment</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-warning btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Profit & Loss Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Profit & Loss</h5>
+                                        <p class="card-text">Revenue, expenses, and profit analysis.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_profit_loss' %}">
+                                            <div class="form-group">
+                                                <label for="period">Time Period</label>
+                                                <select class="form-control" id="period" name="period">
+                                                    <option value="monthly">Monthly</option>
+                                                    <option value="quarterly">Quarterly</option>
+                                                    <option value="yearly">Yearly</option>
+                                                    <option value="custom">Custom Range</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="comparison">Comparison</label>
+                                                <select class="form-control" id="comparison" name="comparison">
+                                                    <option value="none">No Comparison</option>
+                                                    <option value="previous_period">Previous Period</option>
+                                                    <option value="previous_year">Previous Year</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-warning btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Expense Report -->
+                            <div class="col-md-4 mb-4">
+                                <div class="card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Expense Report</h5>
+                                        <p class="card-text">Detailed breakdown of business expenses.</p>
+                                        <form method="get" action="{% url 'admin_panel:report_expenses' %}">
+                                            <div class="form-group">
+                                                <label for="expense_category">Expense Category</label>
+                                                <select class="form-control" id="expense_category" name="category">
+                                                    <option value="all">All Categories</option>
+                                                    <option value="inventory">Inventory Purchases</option>
+                                                    <option value="salary">Salaries</option>
+                                                    <option value="rent">Rent & Utilities</option>
+                                                    <option value="marketing">Marketing</option>
+                                                    <option value="other">Other Expenses</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="grouping">Group By</label>
+                                                <select class="form-control" id="grouping" name="grouping">
+                                                    <option value="category">Category</option>
+                                                    <option value="date">Date</option>
+                                                    <option value="vendor">Vendor/Recipient</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="date_range">Date Range</label>
+                                                <div class="input-group">
+                                                    <input type="date" class="form-control" id="start_date" name="start_date">
+                                                    <div class="input-group-prepend input-group-append">
+                                                        <span class="input-group-text">to</span>
+                                                    </div>
+                                                    <input type="date" class="form-control" id="end_date" name="end_date">
+                                                </div>
+                                            </div>
+                                            <button type="submit" class="btn btn-warning btn-block">Generate Report</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recently Generated Reports -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Recently Generated Reports</h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_reports %}
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Report Name</th>
+                                    <th>Generated On</th>
+                                    <th>Generated By</th>
+                                    <th>Parameters</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in recent_reports %}
+                                <tr>
+                                    <td>{{ report.name }}</td>
+                                    <td>{{ report.generated_at }}</td>
+                                    <td>{{ report.generated_by }}</td>
+                                    <td>{{ report.parameters }}</td>
+                                    <td>
+                                        <a href="{{ report.url }}" class="btn btn-primary btn-sm"><i class="fas fa-eye"></i> View</a>
+                                        <a href="{{ report.download_url }}" class="btn btn-success btn-sm"><i class="fas fa-download"></i> Download</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-gray-500 mb-0">No reports have been generated yet.</p>
+                        <p>Select a report type above to generate your first report.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize date pickers
+        const datePickers = document.querySelectorAll('input[type="date"]');
+        datePickers.forEach(function(picker) {
+            // Initialize date picker if needed
+        });
+        
+        // Set default dates for date ranges
+        const startDateInputs = document.querySelectorAll('input[id="start_date"]');
+        const endDateInputs = document.querySelectorAll('input[id="end_date"]');
+        
+        const today = new Date();
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        
+        const formatDate = function(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+        
+        startDateInputs.forEach(function(input) {
+            input.value = formatDate(thirtyDaysAgo);
+        });
+        
+        endDateInputs.forEach(function(input) {
+            input.value = formatDate(today);
+        });
+        
+        // Toggle custom date range based on period selection
+        const periodSelects = document.querySelectorAll('select[id="period"]');
+        periodSelects.forEach(function(select) {
+            select.addEventListener('change', function() {
+                const dateRangeGroup = this.closest('form').querySelector('.input-group');
+                const dateRangeLabel = this.closest('form').querySelector('label[for="date_range"]');
+                
+                if (this.value === 'custom') {
+                    dateRangeGroup.closest('.form-group').style.display = 'block';
+                    dateRangeLabel.style.display = 'block';
+                } else {
+                    dateRangeGroup.closest('.form-group').style.display = 'none';
+                    dateRangeLabel.style.display = 'none';
+                }
+            });
+            
+            // Trigger change event to set initial state
+            select.dispatchEvent(new Event('change'));
+        });
+    });
+</script>
+{% endblock %}

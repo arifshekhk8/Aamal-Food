@@ -1,0 +1,158 @@
+{% extends 'admin_panel/base.html' %}
+{% load static %}
+
+{% block title %}Salary Management{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Salary Management</h1>
+    <div>
+        <a href="{% url 'admin_panel:staff_list' %}" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm mr-2">
+            <i class="fas fa-users fa-sm"></i> Staff List
+        </a>
+        <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm" onclick="window.print()">
+            <i class="fas fa-download fa-sm text-white-50"></i> Generate Report
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Staff Salary Overview -->
+    <div class="col-xl-12 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Staff Salary Overview</h6>
+                <a href="{% url 'admin_panel:pay_salary' %}" class="btn btn-sm btn-success">
+                    <i class="fas fa-money-bill-wave"></i> Process Bulk Payments
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="staffSalaryTable" width="100%" cellspacing="0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Staff ID</th>
+                                <th>Name</th>
+                                <th>Position</th>
+                                <th>Monthly Salary</th>
+                                <th>Payment Date</th>
+                                <th>Last Payment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for staff in staffs %}
+                            <tr>
+                                <td>{{ staff.id }}</td>
+                                <td>
+                                    <a href="{% url 'admin_panel:staff_detail' staff.id %}">
+                                        {{ staff.name }}
+                                    </a>
+                                </td>
+                                <td>{{ staff.position }}</td>
+                                <td><i class="fas fa-money-bill-wave me-1 text-success"></i> ৳{{ staff.salary }}</td>
+                                <td>{{ staff.payment_date }}th of each month</td>
+                                <td>
+                                    {% with last_payment=staff.salarypayment_set.all.first %}
+                                    {% if last_payment %}
+                                    {{ last_payment.payment_date|date:"M d, Y" }}
+                                    {% else %}
+                                    No payments yet
+                                    {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'admin_panel:salary_payment' staff.id %}" class="btn btn-sm btn-success">
+                                        <i class="fas fa-money-bill-wave"></i> Pay
+                                    </a>
+                                    <a href="{% url 'admin_panel:staff_detail' staff.id %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">No active staff members found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Salary Payments -->
+    <div class="col-xl-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Salary Payments</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="salaryPaymentsTable" width="100%" cellspacing="0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Payment ID</th>
+                                <th>Staff</th>
+                                <th>Amount</th>
+                                <th>Payment Date</th>
+                                <th>Payment Method</th>
+                                <th>Reference</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in salary_payments %}
+                            <tr>
+                                <td>{{ payment.id }}</td>
+                                <td>
+                                    <a href="{% url 'admin_panel:staff_detail' payment.staff.id %}">
+                                        {{ payment.staff.name }}
+                                    </a>
+                                </td>
+                                <td><i class="fas fa-money-bill-wave me-1 text-success"></i> ৳{{ payment.amount }}</td>
+                                <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                <td>{{ payment.get_payment_method_display }}</td>
+                                <td>{{ payment.reference_number|default:"-" }}</td>
+                                <td>
+                                    {% if payment.status == 'Paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% elif payment.status == 'Pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                    {% elif payment.status == 'Cancelled' %}
+                                    <span class="badge bg-danger">Cancelled</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center">No salary payment records found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        $('#staffSalaryTable').DataTable({
+            "order": [[ 0, "asc" ]]
+        });
+        
+        $('#salaryPaymentsTable').DataTable({
+            "order": [[ 3, "desc" ]]
+        });
+    });
+</script>
+{% endblock %}

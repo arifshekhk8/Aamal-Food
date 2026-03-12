@@ -1,0 +1,588 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}{% if payment %}Edit Payment{% else %}Record Payment{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">{% if payment %}Edit Payment #{{ payment.id }}{% else %}Record New Payment{% endif %}</h1>
+        <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to List</a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Payment Information</h6>
+        </div>
+        <div class="card-body">
+            <form method="post" id="paymentForm">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Basic Information</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_type.id_for_label }}">Payment Type</label>
+                            {{ form.payment_type }}
+                            {% if form.payment_type.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_type.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.amount.id_for_label }}">Amount</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text">৳</span>
+                                </div>
+                                {{ form.amount }}
+                            </div>
+                            {% if form.amount.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.amount.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_method.id_for_label }}">Payment Method</label>
+                            {{ form.payment_method }}
+                            {% if form.payment_method.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_method.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_date.id_for_label }}">Payment Date</label>
+                            {{ form.payment_date }}
+                            {% if form.payment_date.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_date.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.status.id_for_label }}">Payment Status</label>
+                            {{ form.status }}
+                            {% if form.status.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.status.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.transaction_id.id_for_label }}">Transaction ID (Optional)</label>
+                            {{ form.transaction_id }}
+                            {% if form.transaction_id.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.transaction_id.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <small class="form-text text-muted">External transaction ID or reference number</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Reference Information Section -->
+                <div class="row mb-4 mt-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Reference Information</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <!-- Order Payment Fields -->
+                <div id="order_payment_fields" class="reference-fields" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.order.id_for_label }}">Order</label>
+                                {{ form.order }}
+                                {% if form.order.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.order.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Select the order this payment is for</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Order Total</label>
+                                <input type="text" class="form-control" id="order_total" readonly>
+                                <small class="form-text text-muted">The total amount for this order</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Customer</label>
+                                <input type="text" class="form-control" id="order_customer" readonly>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Order Status</label>
+                                <input type="text" class="form-control" id="order_status" readonly>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Salary Payment Fields -->
+                <div id="salary_payment_fields" class="reference-fields" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.staff.id_for_label }}">Staff Member</label>
+                                {{ form.staff }}
+                                {% if form.staff.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.staff.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Base Salary</label>
+                                <input type="text" class="form-control" id="staff_salary" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.salary_period.id_for_label }}">Salary Period</label>
+                                {{ form.salary_period }}
+                                {% if form.salary_period.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.salary_period.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Example: January 2023, Q1 2023, etc.</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.salary_type.id_for_label }}">Salary Type</label>
+                                {{ form.salary_type }}
+                                {% if form.salary_type.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.salary_type.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Supplier Payment Fields -->
+                <div id="supplier_payment_fields" class="reference-fields" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.supplier.id_for_label }}">Supplier</label>
+                                {{ form.supplier }}
+                                {% if form.supplier.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.supplier.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.invoice_number.id_for_label }}">Invoice Number</label>
+                                {{ form.invoice_number }}
+                                {% if form.invoice_number.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.invoice_number.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.invoice_date.id_for_label }}">Invoice Date</label>
+                                {{ form.invoice_date }}
+                                {% if form.invoice_date.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.invoice_date.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.invoice_amount.id_for_label }}">Invoice Amount</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">৳</span>
+                                    </div>
+                                    {{ form.invoice_amount }}
+                                </div>
+                                {% if form.invoice_amount.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.invoice_amount.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Refund Payment Fields -->
+                <div id="refund_payment_fields" class="reference-fields" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.parent_payment.id_for_label }}">Original Payment</label>
+                                {{ form.parent_payment }}
+                                {% if form.parent_payment.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.parent_payment.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Select the original payment being refunded</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Original Amount</label>
+                                <input type="text" class="form-control" id="original_payment_amount" readonly>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="{{ form.refund_reason.id_for_label }}">Refund Reason</label>
+                                {{ form.refund_reason }}
+                                {% if form.refund_reason.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.refund_reason.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Other Payment Fields -->
+                <div id="other_payment_fields" class="reference-fields" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.reference_id.id_for_label }}">Reference ID (Optional)</label>
+                                {{ form.reference_id }}
+                                {% if form.reference_id.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.reference_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Any reference ID related to this payment</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.reference_type.id_for_label }}">Reference Type (Optional)</label>
+                                {{ form.reference_type }}
+                                {% if form.reference_type.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.reference_type.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Description of what this payment is for</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Additional Information Section -->
+                <div class="row mb-4 mt-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Additional Information</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label for="{{ form.notes.id_for_label }}">Payment Notes</label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.notes.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Any additional notes or information about this payment</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.receipt_number.id_for_label }}">Receipt Number (Optional)</label>
+                            {{ form.receipt_number }}
+                            {% if form.receipt_number.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.receipt_number.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_category.id_for_label }}">Payment Category (Optional)</label>
+                            {{ form.payment_category }}
+                            {% if form.payment_category.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_category.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save fa-sm"></i> Save Payment</button>
+                        <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize date pickers
+        const datePickers = document.querySelectorAll('input[type="date"]');
+        datePickers.forEach(function(picker) {
+            // Initialize date picker if needed
+        });
+        
+        // Handle payment type change to show/hide relevant fields
+        const paymentTypeSelect = document.getElementById('{{ form.payment_type.id_for_label }}');
+        const referenceFields = document.querySelectorAll('.reference-fields');
+        
+        function showRelevantFields() {
+            const selectedType = paymentTypeSelect.value;
+            
+            // Hide all reference fields first
+            referenceFields.forEach(function(field) {
+                field.style.display = 'none';
+            });
+            
+            // Show the relevant fields based on payment type
+            if (selectedType === 'order') {
+                document.getElementById('order_payment_fields').style.display = 'block';
+            } else if (selectedType === 'salary') {
+                document.getElementById('salary_payment_fields').style.display = 'block';
+            } else if (selectedType === 'supplier') {
+                document.getElementById('supplier_payment_fields').style.display = 'block';
+            } else if (selectedType === 'refund') {
+                document.getElementById('refund_payment_fields').style.display = 'block';
+            } else if (selectedType === 'other') {
+                document.getElementById('other_payment_fields').style.display = 'block';
+            }
+        }
+        
+        paymentTypeSelect.addEventListener('change', showRelevantFields);
+        
+        // Initialize fields based on current payment type
+        showRelevantFields();
+        
+        // Handle order selection to update order details
+        const orderSelect = document.getElementById('{{ form.order.id_for_label }}');
+        if (orderSelect) {
+            orderSelect.addEventListener('change', function() {
+                const orderId = this.value;
+                if (orderId) {
+                    // Here you would typically fetch order details via AJAX
+                    // For now, we'll just use placeholders
+                    // fetchOrderDetails(orderId);
+                } else {
+                    document.getElementById('order_total').value = '';
+                    document.getElementById('order_customer').value = '';
+                    document.getElementById('order_status').value = '';
+                }
+            });
+        }
+        
+        // Handle staff selection to update staff details
+        const staffSelect = document.getElementById('{{ form.staff.id_for_label }}');
+        if (staffSelect) {
+            staffSelect.addEventListener('change', function() {
+                const staffId = this.value;
+                if (staffId) {
+                    // Here you would typically fetch staff details via AJAX
+                    // For now, we'll just use placeholders
+                    // fetchStaffDetails(staffId);
+                } else {
+                    document.getElementById('staff_salary').value = '';
+                }
+            });
+        }
+        
+        // Handle parent payment selection for refunds
+        const parentPaymentSelect = document.getElementById('{{ form.parent_payment.id_for_label }}');
+        if (parentPaymentSelect) {
+            parentPaymentSelect.addEventListener('change', function() {
+                const paymentId = this.value;
+                if (paymentId) {
+                    // Here you would typically fetch payment details via AJAX
+                    // For now, we'll just use placeholders
+                    // fetchPaymentDetails(paymentId);
+                } else {
+                    document.getElementById('original_payment_amount').value = '';
+                }
+            });
+        }
+        
+        // Auto-populate amount field for refunds
+        if (paymentTypeSelect.value === 'refund' && parentPaymentSelect) {
+            parentPaymentSelect.addEventListener('change', function() {
+                const paymentId = this.value;
+                if (paymentId) {
+                    // Here you would typically fetch the original payment amount via AJAX
+                    // and set it as the refund amount
+                    // For now, we'll just use a placeholder
+                    // fetchOriginalAmount(paymentId);
+                }
+            });
+        }
+        
+        // Helper function to fetch order details (would be implemented with AJAX)
+        function fetchOrderDetails(orderId) {
+            // Example AJAX call
+            /*
+            fetch(`/api/orders/${orderId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('order_total').value = data.total_amount;
+                    document.getElementById('order_customer').value = data.customer_name;
+                    document.getElementById('order_status').value = data.status;
+                    
+                    // Auto-populate the amount field with the order total
+                    document.getElementById('{{ form.amount.id_for_label }}').value = data.total_amount;
+                })
+                .catch(error => console.error('Error fetching order details:', error));
+            */
+        }
+        
+        // Helper function to fetch staff details (would be implemented with AJAX)
+        function fetchStaffDetails(staffId) {
+            // Example AJAX call
+            /*
+            fetch(`/api/staff/${staffId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('staff_salary').value = data.base_salary;
+                    
+                    // Auto-populate the amount field with the staff salary
+                    document.getElementById('{{ form.amount.id_for_label }}').value = data.base_salary;
+                })
+                .catch(error => console.error('Error fetching staff details:', error));
+            */
+        }
+        
+        // Helper function to fetch payment details for refunds (would be implemented with AJAX)
+        function fetchPaymentDetails(paymentId) {
+            // Example AJAX call
+            /*
+            fetch(`/api/payments/${paymentId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('original_payment_amount').value = data.amount;
+                    
+                    // Auto-populate the amount field with the original payment amount
+                    document.getElementById('{{ form.amount.id_for_label }}').value = data.amount;
+                })
+                .catch(error => console.error('Error fetching payment details:', error));
+            */
+        }
+    });
+</script>
+{% endblock %}

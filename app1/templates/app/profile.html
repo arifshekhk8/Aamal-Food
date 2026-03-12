@@ -1,0 +1,65 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Profile{% endblock title %}
+{% block main-content %}
+<div class="container my-5">
+    <div class="row">
+        <h3 class="mb-4">Welcome, <span class="text-capitalize text-primary">{{ request.user }}</span></h3>
+        
+        <!-- Sidebar -->
+        <div class="col-md-3 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light fw-bold">My Account</div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'profile' %}" class="list-group-item list-group-item-action d-flex align-items-center {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                        <i class="fas fa-user me-2"></i> Profile
+                    </a>
+                    <a href="{% url 'address' %}" class="list-group-item list-group-item-action d-flex align-items-center {% if request.resolver_match.url_name == 'address' %}active{% endif %}">
+                        <i class="fas fa-map-marker-alt me-2"></i> Address
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Form -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white fw-bold">
+                    Update Profile
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            {% for fm in form %}
+                            <div class="col-md-6">
+                                <label class="form-label">{{ fm.label }}</label>
+                                {{ fm }}
+                                <small class="text-danger">{{ fm.errors|striptags }}</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                        </div>
+                    </form>
+
+                    {% if form.non_field_errors %}
+                        {% for error in form.non_field_errors %}
+                        <p class="alert alert-danger mt-3">{{ error }}</p>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if messages %}
+                        {% for msg in messages %}
+                        <div class="alert alert-{{ msg.tags }} mt-3" role="alert">
+                            {{ msg }}
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock main-content %}

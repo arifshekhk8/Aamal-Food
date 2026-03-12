@@ -1,0 +1,225 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Customer Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Customer Details</h1>
+        <div>
+            <a href="{% url 'admin_panel:customer_edit' customer.id %}" class="btn btn-primary"><i class="fas fa-edit fa-sm"></i> Edit</a>
+            <a href="{% url 'admin_panel:customer_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to List</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Customer Information Card -->
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Customer Information</h6>
+                    <div class="dropdown no-arrow">
+                        <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="dropdownMenuLink">
+                            <a class="dropdown-item" href="{% url 'admin_panel:customer_edit' customer.id %}">Edit</a>
+                            {% if customer.is_active %}
+                            <a class="dropdown-item text-danger" href="#" data-bs-toggle="modal" data-bs-target="#deactivateModal">Deactivate</a>
+                            {% else %}
+                            <a class="dropdown-item text-success" href="{% url 'admin_panel:customer_activate' customer.id %}">Activate</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        {% if customer.profile_image %}
+                        <img class="img-profile rounded-circle mb-3" src="{{ customer.profile_image.url }}" width="100" height="100">
+                        {% else %}
+                        <div class="img-profile rounded-circle mb-3 bg-primary d-flex align-items-center justify-content-center" style="width: 100px; height: 100px; margin: 0 auto;">
+                            <span class="text-white font-weight-bold" style="font-size: 2rem;">{{ customer.name|slice:":1" }}</span>
+                        </div>
+                        {% endif %}
+                        <h4>{{ customer.name }}</h4>
+                        <p class="text-muted">
+                            {% if customer.created_at %}
+                                Customer since {{ customer.created_at|date:"F d, Y" }}
+                            {% else %}
+                                Customer
+                            {% endif %}
+                        </p>
+                        <div class="badge {% if customer.is_active %}bg-success{% else %}bg-danger{% endif %} text-white p-2 mb-3">
+                            {{ customer.is_active|yesno:"Active,Inactive" }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6 class="font-weight-bold">Contact Information</h6>
+                        <hr>
+                        <p><i class="fas fa-envelope fa-fw mr-2 text-gray-400"></i> {{ customer.user.email }}</p>
+                        <p><i class="fas fa-phone fa-fw mr-2 text-gray-400"></i> {{ customer.mobile }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6 class="font-weight-bold">Shipping Address</h6>
+                        <hr>
+                        <p>{{ customer.address }}</p>
+                        <p>{{ customer.city }}, {{ customer.state }} {{ customer.zip_code }}</p>
+                        <p>{{ customer.country }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Stats Card -->
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">Customer Statistics</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center mb-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Orders</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ customer.orders_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="row no-gutters align-items-center mb-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Spent</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">৳{{ customer.total_spent|floatformat:2 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="row no-gutters align-items-center mb-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Average Order Value</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">৳{{ customer.avg_order_value|floatformat:2 }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calculator fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Last Order</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ customer.last_order_date|date:"M d, Y" }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delivery Preferences Card -->
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-info">Delivery Preferences</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <h6 class="font-weight-bold">Preferred Delivery Time</h6>
+                        <p>{{ customer.preferred_delivery_time|default:"Not specified" }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6 class="font-weight-bold">Delivery Instructions</h6>
+                        <p>{{ customer.delivery_instructions|default:"No special instructions" }}</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6 class="font-weight-bold">Preferred Payment Method</h6>
+                        <p>{{ customer.get_preferred_payment_display|default:"Not specified" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">Recent Orders</h6>
+            <a href="{% url 'admin_panel:order_list' %}?customer_id={{ customer.id }}" class="btn btn-primary btn-sm">View All Orders</a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Date</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td>{{ order.id }}</td>
+                            <td>{{ order.created_at|date:"M d, Y" }}</td>
+                            <td>{{ order.items_count }}</td>
+                            <td>৳{{ order.total_amount|floatformat:2 }}</td>
+                            <td>
+                                <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'processing' %}bg-primary{% elif order.status == 'shipped' %}bg-info{% elif order.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% else %}bg-danger{% endif %} text-white">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{% url 'admin_panel:order_detail' order.id %}" class="btn btn-info btn-sm"><i class="fas fa-eye"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No orders found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deactivate Modal -->
+    <div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deactivateModalLabel">Confirm Deactivation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to deactivate <strong>{{ customer.name }}</strong>? This will prevent them from logging in but preserve their order history.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form action="{% url 'admin_panel:customer_deactivate' customer.id %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">Deactivate</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

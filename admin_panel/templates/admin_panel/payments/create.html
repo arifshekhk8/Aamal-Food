@@ -1,0 +1,180 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Record Payment{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Record Payment</h1>
+        <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to Payments</a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Information</h6>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="form-group row">
+                            <label for="id_order" class="col-sm-3 col-form-label">Order:</label>
+                            <div class="col-sm-9">
+                                {{ form.order }}
+                                {% if form.order.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.order.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Select the order this payment is for (optional)</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_amount" class="col-sm-3 col-form-label">Amount:</label>
+                            <div class="col-sm-9">
+                                {{ form.amount }}
+                                {% if form.amount.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.amount.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_payment_method" class="col-sm-3 col-form-label">Payment Method:</label>
+                            <div class="col-sm-9">
+                                {{ form.payment_method }}
+                                {% if form.payment_method.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.payment_method.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_payment_status" class="col-sm-3 col-form-label">Payment Status:</label>
+                            <div class="col-sm-9">
+                                {{ form.payment_status }}
+                                {% if form.payment_status.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.payment_status.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_transaction_id" class="col-sm-3 col-form-label">Transaction ID:</label>
+                            <div class="col-sm-9">
+                                {{ form.transaction_id }}
+                                {% if form.transaction_id.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.transaction_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Reference number or ID from payment provider</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_payment_date" class="col-sm-3 col-form-label">Payment Date:</label>
+                            <div class="col-sm-9">
+                                {{ form.payment_date }}
+                                {% if form.payment_date.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.payment_date.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Date when payment was made</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_notes" class="col-sm-3 col-form-label">Notes:</label>
+                            <div class="col-sm-9">
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.notes.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Any additional information about this payment</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_receipt_image" class="col-sm-3 col-form-label">Receipt Image:</label>
+                            <div class="col-sm-9">
+                                {{ form.receipt_image }}
+                                {% if form.receipt_image.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.receipt_image.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Upload a photo or scan of the receipt (optional)</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-9 offset-sm-3">
+                                <button type="submit" class="btn btn-primary">Save Payment</button>
+                                <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Initialize date picker for payment date field
+        $('#id_payment_date').datepicker({
+            format: 'yyyy-mm-dd',
+            autoclose: true,
+            todayHighlight: true
+        });
+
+        // If order field is a select2, initialize it
+        if ($.fn.select2) {
+            $('#id_order').select2({
+                placeholder: "Select an order",
+                allowClear: true
+            });
+        }
+    });
+</script>
+{% endblock %}

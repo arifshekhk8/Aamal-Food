@@ -1,0 +1,149 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Order Invoice #{{ order.id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Invoice #{{ order.id }}</h1>
+        <div>
+            <button onclick="window.print()" class="btn btn-primary"><i class="fas fa-print fa-sm"></i> Print</button>
+            <a href="{% url 'admin_panel:order_detail' order.id %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to Order</a>
+        </div>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-body p-5">
+            <!-- Invoice Header -->
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <h2 class="mb-1">Amal Foods</h2>
+                    <p class="mb-0">123 Main Street</p>
+                    <p class="mb-0">Dhaka, Bangladesh</p>
+                    <p class="mb-0">Phone: +880 1234 567890</p>
+                    <p class="mb-0">Email: info@amalfoods.com</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <h2 class="mb-1">Invoice</h2>
+                    <p class="mb-0"><strong>Invoice #:</strong> {{ order.id }}</p>
+                    <p class="mb-0"><strong>Date:</strong> {{ order.created_at|date:"F d, Y" }}</p>
+                    <p class="mb-0"><strong>Status:</strong> {{ order.status|title }}</p>
+                    <p class="mb-0"><strong>Payment:</strong> {{ order.payment_status|title }}</p>
+                </div>
+            </div>
+
+            <!-- Customer Information -->
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <h5 class="mb-2">Bill To:</h5>
+                    <p class="mb-0"><strong>{{ order.customer.name }}</strong></p>
+                    <p class="mb-0">{{ order.customer.email }}</p>
+                    <p class="mb-0">{{ order.customer.phone }}</p>
+                </div>
+                <div class="col-md-6">
+                    <h5 class="mb-2">Ship To:</h5>
+                    <p class="mb-0">{{ order.shipping_address }}</p>
+                    <p class="mb-0">{{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_zip }}</p>
+                    <p class="mb-0">{{ order.shipping_country }}</p>
+                </div>
+            </div>
+
+            <!-- Order Items -->
+            <div class="table-responsive mb-5">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Item</th>
+                            <th>Price</th>
+                            <th>Quantity</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in order.items.all %}
+                        <tr>
+                            <td>
+                                <div>
+                                    <h6 class="mb-0">{{ item.product.title }}</h6>
+                                    <small class="text-muted">{{ item.product.category }}</small>
+                                </div>
+                            </td>
+                            <td>৳{{ item.price|floatformat:2 }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td class="text-end">৳{{ item.total_price|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                            <td class="text-end">৳{{ order.subtotal|floatformat:2 }}</td>
+                        </tr>
+                        {% if order.discount_amount %}
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>Discount:</strong></td>
+                            <td class="text-end">-৳{{ order.discount_amount|floatformat:2 }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>Shipping:</strong></td>
+                            <td class="text-end">৳{{ order.shipping_cost|floatformat:2 }}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                            <td class="text-end"><strong>৳{{ order.total_amount|floatformat:2 }}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- Payment Information -->
+            <div class="row mb-5">
+                <div class="col-md-6">
+                    <h5 class="mb-2">Payment Information:</h5>
+                    <p class="mb-0"><strong>Method:</strong> {{ order.payment_method }}</p>
+                    {% if order.transaction_id %}
+                    <p class="mb-0"><strong>Transaction ID:</strong> {{ order.transaction_id }}</p>
+                    {% endif %}
+                    {% if order.payment_date %}
+                    <p class="mb-0"><strong>Payment Date:</strong> {{ order.payment_date|date:"F d, Y" }}</p>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <h5 class="mb-2">Delivery Information:</h5>
+                    <p class="mb-0"><strong>Requested Date:</strong> {{ order.delivery_date|date:"F d, Y" }}</p>
+                    <p class="mb-0"><strong>Requested Time:</strong> {{ order.delivery_time|default:"Any time" }}</p>
+                </div>
+            </div>
+
+            <!-- Thank You Note -->
+            <div class="text-center mt-5">
+                <h5>Thank you for your business!</h5>
+                <p>If you have any questions about this invoice, please contact us.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_css %}
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .card, .card * {
+            visibility: visible;
+        }
+        .card {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        .btn, .sidebar, .topbar {
+            display: none !important;
+        }
+    }
+</style>
+{% endblock %}
+{% endblock %}

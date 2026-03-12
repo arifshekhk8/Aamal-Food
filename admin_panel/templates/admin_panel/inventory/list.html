@@ -1,0 +1,197 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Inventory Management - Admin Panel{% endblock %}
+
+{% block page_title %}Inventory Management{% endblock %}
+
+{% block content %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Inventory Items</h6>
+        <div>
+            <a href="{% url 'admin_panel:inventory_add' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> Add New Item
+            </a>
+            <a href="{% url 'admin_panel:inventory_export' %}" class="btn btn-sm btn-success">
+                <i class="fas fa-file-export"></i> Export
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Search and Filter -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <form method="get" class="d-flex">
+                    <input type="text" name="search" class="form-control" placeholder="Search by product name..." value="{{ request.GET.search }}">
+                    <button type="submit" class="btn btn-primary ms-2">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        Filter by Category
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:inventory_list' %}">All Categories</a></li>
+                        {% for category in categories %}
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:inventory_list' %}?category={{ category.0 }}">{{ category.1 }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="btn-group ms-2">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        Stock Status
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:inventory_list' %}">All</a></li>
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:inventory_list' %}?stock=low">Low Stock</a></li>
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:inventory_list' %}?stock=out">Out of Stock</a></li>
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:inventory_list' %}?stock=expiring">Expiring Soon</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="inventoryTable" width="100%" cellspacing="0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Last Updated</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in inventory_items %}
+                    <tr>
+                        <td>{{ item.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if item.product.product_image %}
+                                <img src="{{ item.product.product_image.url }}" alt="{{ item.product.title }}" class="me-2" style="width: 40px; height: 40px; object-fit: cover;">
+                                {% else %}
+                                <div class="me-2" style="width: 40px; height: 40px; background-color: #e9ecef; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fas fa-image text-secondary"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div>{{ item.product.title }}</div>
+                                    <small class="text-muted">{{ item.product.description|truncatechars:30 }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ item.product.get_category_display }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>৳{{ item.product.selling_price }}</td>
+                        <td>{{ item.last_updated|date:"M d, Y" }}</td>
+                        <td>
+                            {% if item.quantity <= 0 %}
+                            <span class="badge bg-danger">Out of Stock</span>
+                            {% elif item.quantity <= item.low_stock_threshold %}
+                            <span class="badge bg-warning">Low Stock</span>
+                            {% elif item.expiry_date and item.expiry_date|date:'Y-m-d' <= expiring_soon_date|date:'Y-m-d' %}
+                            <span class="badge bg-warning">Expiring Soon</span>
+                            {% else %}
+                            <span class="badge bg-success">In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{% url 'admin_panel:update_inventory' item.id %}" class="btn btn-sm btn-primary" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'admin_panel:inventory_update_stock' item.id %}" class="btn btn-sm btn-success" title="Update Stock">
+                                    <i class="fas fa-boxes"></i>
+                                </a>
+                                <a href="{% url 'admin_panel:inventory_logs' %}?inventory_id={{ item.id }}" class="btn btn-sm btn-info" title="View Logs">
+                                    <i class="fas fa-history"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ item.id }}" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteModal{{ item.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ item.id }}" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="deleteModalLabel{{ item.id }}">Confirm Deletion</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Are you sure you want to remove <strong>{{ item.product.title }}</strong> from inventory?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{% url 'admin_panel:delete_inventory' item.id %}" class="btn btn-danger">Delete</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center">No inventory items found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if inventory_items.has_other_pages %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mt-4">
+                {% if inventory_items.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ inventory_items.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for i in inventory_items.paginator.page_range %}
+                {% if inventory_items.number == i %}
+                <li class="page-item active"><a class="page-link" href="#">{{ i }}</a></li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}">{{ i }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if inventory_items.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ inventory_items.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}{% if request.GET.stock %}&stock={{ request.GET.stock }}{% endif %}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

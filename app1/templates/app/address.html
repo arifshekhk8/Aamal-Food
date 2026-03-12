@@ -1,0 +1,51 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Address{% endblock title %}
+{% block main-content %}
+<div class="container my-5">
+  <div class="row">
+    <h3 class="mb-4">Welcome, <span class="text-capitalize text-primary">{{ request.user }}</span></h3>
+
+        <!-- Sidebar -->
+        <div class="col-md-3 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-light fw-bold">My Account</div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'profile' %}" class="list-group-item list-group-item-action d-flex align-items-center {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                        <i class="fas fa-user me-2"></i> Profile
+                    </a>
+                    <a href="{% url 'address' %}" class="list-group-item list-group-item-action d-flex align-items-center {% if request.resolver_match.url_name == 'address' %}active{% endif %}">
+                        <i class="fas fa-map-marker-alt me-2"></i> Address
+                    </a>
+                </div>
+            </div>
+        </div>
+
+
+    <!-- Address Cards -->
+    <div class="col-sm-8 offset-sm-1">
+      <div class="row">
+        {% for ad in add %}
+        <div class="col-md-6 col-lg-6 mb-4">
+          <div class="card shadow-sm border-0 h-100 p-3" style="min-height: 285px;">
+            <div class="card-body">
+              <h4 class="card-title fw-bold text-primary mb-3" style="font-size: 1.35rem;">Address {{ forloop.counter }}</h4>
+              <ul class="list-unstyled mb-4 fs-6" style="font-size: 1.1rem;">
+                <li><strong>Name:</strong> {{ ad.name }}</li>
+                <li><strong>Division:</strong> {{ ad.division }}</li>
+                <li><strong>Mobile:</strong> {{ ad.mobile }}</li>
+                <li><strong>City:</strong> {{ ad.city }}</li>
+                <li><strong>Zipcode:</strong> {{ ad.zipcode }}</li>
+              </ul>
+              <a href="{% url 'updateAddress' pk=ad.id %}" class="btn btn-outline-primary btn-md">
+                <i class="fas fa-edit me-1"></i> Update
+              </a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock main-content %}

@@ -1,0 +1,44 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Category{% endblock title %}
+
+{% block main-content %}
+<div class="container mt-5">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            <h5 class="mb-3 fw-bold">Categories</h5>
+            <div class="list-group shadow-sm rounded">
+                {% for val in title %}
+                    <a href="{% url 'category-title' val.title %}" class="list-group-item list-group-item-action">
+                        {{ val.title }}
+                    </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Products -->
+        <div class="col-md-9">
+            <h5 class="mb-3 fw-bold">Products</h5>
+            <div class="row g-4">
+                {% for prod in product %}
+                <div class="col-md-4 col-sm-6">
+                    <div class="card h-100 shadow-sm border-0">
+                        <a href="{% url 'product-detail' prod.id %}" class="text-decoration-none text-dark">
+                            <img src="{{ prod.product_image.url }}" class="card-img-top p-2" style="height: 200px; object-fit: contain;" alt="{{ prod.title }}">
+                            <div class="card-body text-center">
+                                <h6 class="card-title fw-bold">{{ prod.title }}</h6>
+                                <p class="mb-1 text-danger fw-bold">
+                                    Tk.{{ prod.discounted_price }}৳
+                                    <small class="text-muted text-decoration-line-through">{{ prod.selling_price }}৳</small>
+                                </p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock main-content %}

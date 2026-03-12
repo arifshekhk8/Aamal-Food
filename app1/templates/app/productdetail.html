@@ -1,0 +1,58 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Product Detail{% endblock title %}
+
+{% block main-content %}
+<div class="container my-5">
+    <div class="row align-items-center">
+        <!-- Product Image -->
+        <div class="col-lg-5 mb-4">
+            <div class="card shadow-sm border-0">
+                <img src="{{ product.product_image.url }}" class="card-img-top p-3" alt="{{ product.title }}" style="height: 400px; object-fit: contain;">
+            </div>
+        </div>
+
+        <!-- Product Details -->
+        <div class="col-lg-7">
+            <h2 class="fw-bold mb-3" style="font-family: Georgia;">{{ product.title }}</h2>
+            <h4 class="text-danger fw-bold">Tk. {{ product.discounted_price }}৳</h4>
+            <p class="text-muted text-decoration-line-through fs-5">Tk. {{ product.selling_price }}৳</p>
+
+            <h5 class="mt-4">Product Features</h5>
+            <ul class="fs-5" style="font-family: Rajdhani;">
+                <li>{{ product.description }}</li>
+            </ul>
+
+            {% if product.category == 'CC' %}
+            <!-- Size Dropdown -->
+            <div class="mt-4">
+                <label for="size" class="form-label fw-bold">Size</label>
+                <select id="size" name="size" class="form-select w-auto">
+                    <option value="small">Small</option>
+                    <option value="medium">Medium</option>
+                    <option value="large">Large</option>
+                </select>
+            </div>
+            {% endif %}
+
+            <!-- Buttons -->
+            <div class="mt-4 d-flex flex-wrap gap-3">
+                <form action="/add-to-cart" class="d-inline">
+                    <input type="hidden" name="prod_id" value="{{ product.id }}" />
+                    <button type="submit" class="btn btn-primary shadow px-4 py-2">Add to Cart</button>
+                </form>
+                <a href="{% url 'showcart' %}" class="btn btn-warning shadow px-4 py-2">Buy Now</a>
+                {% if wishlist %}
+                <a pid="{{ product.id }}" class="minus-wishlist btn btn-danger shadow px-4 py-2">
+                    <i class="fas fa-heart fa-lg"></i>
+                </a>
+                {% else %}
+                <a pid="{{ product.id }}" class="plus-wishlist btn btn-success shadow px-4 py-2">
+                    <i class="fas fa-heart fa-lg"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock main-content %}

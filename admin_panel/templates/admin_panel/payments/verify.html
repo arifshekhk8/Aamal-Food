@@ -1,0 +1,104 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Verify Payment{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Verify Payment</h1>
+        <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to Payments</a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Details</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <tr>
+                                <th style="width: 30%">Payment ID</th>
+                                <td>{{ payment.id }}</td>
+                            </tr>
+                            <tr>
+                                <th>Amount</th>
+                                <td>৳{{ payment.amount }}</td>
+                            </tr>
+                            <tr>
+                                <th>Payment Method</th>
+                                <td>{{ payment.get_payment_method_display }}</td>
+                            </tr>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <td>{{ payment.transaction_id|default:"Not provided" }}</td>
+                            </tr>
+                            <tr>
+                                <th>Current Status</th>
+                                <td>
+                                    {% if payment.payment_status == 'pending' %}
+                                    <span class="badge badge-warning">Pending</span>
+                                    {% elif payment.payment_status == 'completed' %}
+                                    <span class="badge badge-success">Completed</span>
+                                    {% elif payment.payment_status == 'failed' %}
+                                    <span class="badge badge-danger">Failed</span>
+                                    {% elif payment.payment_status == 'refunded' %}
+                                    <span class="badge badge-info">Refunded</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Date</th>
+                                <td>{{ payment.created_at }}</td>
+                            </tr>
+                            {% if order %}
+                            <tr>
+                                <th>Order</th>
+                                <td><a href="{% url 'admin_panel:order_detail' order.id %}">Order #{{ order.id }}</a></td>
+                            </tr>
+                            {% endif %}
+                            <tr>
+                                <th>Notes</th>
+                                <td>{{ payment.notes|default:"No notes" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Verification Form</h6>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label for="status">Verification Status</label>
+                            <select class="form-control" id="status" name="status" required>
+                                <option value="verified">Verified</option>
+                                <option value="failed">Failed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="notes">Verification Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3">{{ verification.notes|default:"" }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="receipt_image">Receipt Image (Optional)</label>
+                            <input type="file" class="form-control-file" id="receipt_image" name="receipt_image">
+                            {% if verification.receipt_image %}
+                            <small class="form-text text-muted">A receipt image is already uploaded. Uploading a new one will replace it.</small>
+                            {% endif %}
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Submit Verification</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

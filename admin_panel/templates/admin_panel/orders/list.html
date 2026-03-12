@@ -1,0 +1,195 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Order Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="h3 mb-2 text-gray-800">Order Management</h1>
+    <p class="mb-4">View and manage all customer orders.</p>
+
+    <!-- Search and Filter Options -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">Search & Filter</h6>
+            <a href="{% url 'admin_panel:order_export' %}" class="btn btn-primary btn-sm"><i class="fas fa-download fa-sm"></i> Export</a>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-2">
+                    <input type="text" class="form-control" name="order_id" placeholder="Order ID" value="{{ request.GET.order_id }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control" name="customer" placeholder="Customer name/email" value="{{ request.GET.customer }}">
+                </div>
+                <div class="col-md-2">
+                    <select class="form-control" name="status">
+                        <option value="">All Status</option>
+                        <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="processing" {% if request.GET.status == 'processing' %}selected{% endif %}>Processing</option>
+                        <option value="shipped" {% if request.GET.status == 'shipped' %}selected{% endif %}>Shipped</option>
+                        <option value="delivered" {% if request.GET.status == 'delivered' %}selected{% endif %}>Delivered</option>
+                        <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-control" name="payment_status">
+                        <option value="">All Payment Status</option>
+                        <option value="paid" {% if request.GET.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                        <option value="pending" {% if request.GET.payment_status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="failed" {% if request.GET.payment_status == 'failed' %}selected{% endif %}>Failed</option>
+                        <option value="refunded" {% if request.GET.payment_status == 'refunded' %}selected{% endif %}>Refunded</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control" name="date_from" placeholder="From Date" value="{{ request.GET.date_from }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control" name="date_to" placeholder="To Date" value="{{ request.GET.date_to }}">
+                </div>
+                <div class="col-md-2 mt-3">
+                    <button type="submit" class="btn btn-primary w-100">Apply</button>
+                </div>
+                <div class="col-md-2 mt-3">
+                    <a href="{% url 'admin_panel:order_list' %}" class="btn btn-secondary w-100">Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">Orders</h6>
+            <a href="{% url 'admin_panel:order_create' %}" class="btn btn-success btn-sm"><i class="fas fa-plus fa-sm"></i> Create Order</a>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Delivery</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>{{ order.id }}</td>
+                            <td>
+                                <a href="{% url 'admin_panel:customer_detail' order.customer.id %}">{{ order.customer.name }}</a>
+                                <br>
+                                <small class="text-muted">{{ order.customer.phone }}</small>
+                            </td>
+                            <td>{{ order.created_at|date:"M d, Y" }}<br><small class="text-muted">{{ order.created_at|time:"H:i" }}</small></td>
+                            <td>{{ order.items_count }}</td>
+                            <td>৳{{ order.total_amount|floatformat:2 }}</td>
+                            <td>
+                                <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'processing' %}bg-primary{% elif order.status == 'shipped' %}bg-info{% elif order.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
+                                    {{ order.get_status_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% elif order.payment_status == 'failed' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+                                <br>
+                                <small>{{ order.payment_method }}</small>
+                            </td>
+                            <td>
+                                {% if order.delivery and order.delivery.delivery_staff %}
+                                <a href="{% url 'admin_panel:staff_detail' order.delivery.delivery_staff.id %}">{{ order.delivery.delivery_staff.name }}</a>
+                                {% else %}
+                                <span class="text-muted">Not assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'admin_panel:order_detail' order.id %}" class="btn btn-info btn-sm"><i class="fas fa-eye"></i></a>
+                                    <a href="{% url 'admin_panel:order_edit' order.id %}" class="btn btn-primary btn-sm"><i class="fas fa-edit"></i></a>
+                                    <button type="button" class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelModal{{ order.id }}"><i class="fas fa-times"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                        <!-- Cancel Modal -->
+                        <div class="modal fade" id="cancelModal{{ order.id }}" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="cancelModalLabel">Confirm Cancellation</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        Are you sure you want to cancel order #{{ order.id }}? This action cannot be undone.
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                        <form action="{% url 'admin_panel:order_cancel' order.id %}" method="post">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-danger">Cancel Order</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center">No orders found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if orders.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center mt-4">
+                    {% if orders.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ orders.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" aria-label="Previous">
+                            <span aria-hidden="true">&laquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for i in orders.paginator.page_range %}
+                    {% if orders.number == i %}
+                    <li class="page-item active"><a class="page-link" href="#">{{ i }}</a></li>
+                    {% else %}
+                    <li class="page-item"><a class="page-link" href="?page={{ i }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ i }}</a></li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if orders.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ orders.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" aria-label="Next">
+                            <span aria-hidden="true">&raquo;</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'admin_panel/base.html' %}
+{% load static %}
+
+{% block title %}Delete Inventory{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <h1 class="h3 mb-4 text-gray-800">Delete Inventory</h1>
+
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Confirm Deletion</h6>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger">
+                        <p>Are you sure you want to delete <strong>{{ inventory.product.title }}</strong> from inventory?</p>
+                        <p>This action cannot be undone.</p>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="m-0 font-weight-bold">Product Information</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-bordered">
+                                        <tr>
+                                            <th>Product Name</th>
+                                            <td>{{ inventory.product.title }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Category</th>
+                                            <td>{{ inventory.product.get_category_display }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Current Quantity</th>
+                                            <td>{{ inventory.quantity }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Price</th>
+                                            <td>৳{{ inventory.product.selling_price }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+                            <a href="{% url 'admin_panel:inventory_list' %}" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

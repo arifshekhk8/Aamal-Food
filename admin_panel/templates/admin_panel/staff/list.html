@@ -1,0 +1,195 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Staff Management - Admin Panel{% endblock %}
+
+{% block page_title %}Staff Management{% endblock %}
+
+{% block content %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Staff Members</h6>
+        <div>
+            <a href="{% url 'admin_panel:staff_add' %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-plus"></i> Add Staff
+            </a>
+            <a href="{% url 'admin_panel:staff_export' %}" class="btn btn-sm btn-success">
+                <i class="fas fa-file-export"></i> Export
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Search and Filter -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <form method="get" class="d-flex">
+                    <input type="text" name="search" class="form-control" placeholder="Search by name, email, phone..." value="{{ request.GET.search }}">
+                    <button type="submit" class="btn btn-primary ms-2">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
+            <div class="col-md-6 text-end">
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        Filter by Role
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:staff_list' %}">All Roles</a></li>
+                        {% for role in roles %}
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:staff_list' %}?role={{ role.0 }}">{{ role.1 }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="btn-group ms-2">
+                    <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        Status
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:staff_list' %}">All</a></li>
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:staff_list' %}?status=active">Active</a></li>
+                        <li><a class="dropdown-item" href="{% url 'admin_panel:staff_list' %}?status=inactive">Inactive</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Staff Table -->
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="staffTable" width="100%" cellspacing="0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Contact</th>
+                        <th>Joined Date</th>
+                        <th>Salary</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for staff in staff_members %}
+                    <tr>
+                        <td>{{ staff.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if staff.photo %}
+                                <img src="{{ staff.photo.url }}" alt="{{ staff.name }}" class="me-2 rounded-circle" style="width: 40px; height: 40px; object-fit: cover;">
+                                {% else %}
+                                <div class="me-2 rounded-circle" style="width: 40px; height: 40px; background-color: #e9ecef; display: flex; align-items: center; justify-content: center;">
+                                    <i class="fas fa-user text-secondary"></i>
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div>{{ staff.name }}</div>
+                                    <small class="text-muted">{{ staff.employee_id }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ staff.get_role_display }}</td>
+                        <td>
+                            <div><i class="fas fa-envelope me-1 text-muted"></i> {{ staff.email }}</div>
+                            <div><i class="fas fa-phone me-1 text-muted"></i> {{ staff.phone }}</div>
+                        </td>
+                        <td>{{ staff.join_date|date:"M d, Y" }}</td>
+                        <td><i class="fas fa-money-bill-wave me-1 text-success"></i> ৳{{ staff.salary }}/month</td>
+                        <td>
+                            {% if staff.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{% url 'admin_panel:staff_detail' staff.id %}" class="btn btn-sm btn-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'admin_panel:update_staff' staff.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'admin_panel:salary_payment' staff.id %}" class="btn btn-sm btn-success">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ staff.id }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+
+                            <!-- Delete Modal -->
+                            <div class="modal fade" id="deleteModal{{ staff.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ staff.id }}" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="deleteModalLabel{{ staff.id }}">Confirm Deactivation</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Are you sure you want to deactivate <strong>{{ staff.name }}</strong>?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <a href="{% url 'admin_panel:staff_deactivate' staff.id %}" class="btn btn-danger">Deactivate</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center">No staff members found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if staff_members.has_other_pages %}
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mt-4">
+                {% if staff_members.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ staff_members.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.role %}&role={{ request.GET.role }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Previous">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for i in staff_members.paginator.page_range %}
+                {% if staff_members.number == i %}
+                <li class="page-item active"><a class="page-link" href="#">{{ i }}</a></li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ i }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.role %}&role={{ request.GET.role }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">{{ i }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if staff_members.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ staff_members.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.role %}&role={{ request.GET.role }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <a class="page-link" href="#" aria-label="Next">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

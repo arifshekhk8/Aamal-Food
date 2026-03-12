@@ -1,0 +1,904 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Payment Analytics | Amal Foods Admin{% endblock %}
+
+{% block extra_css %}
+<!-- Chart.js doesn't actually need a CSS file -->
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    {% csrf_token %}
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Payment Analytics</h1>
+        <div>
+            <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-primary"><i class="fas fa-list fa-sm"></i> View All Payments</a>
+            <button type="button" class="btn btn-success" id="exportAnalytics"><i class="fas fa-file-export fa-sm"></i> Export Report</button>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Revenue (This Month)</div>
+                            <div id="monthly-revenue" class="h5 mb-0 font-weight-bold text-gray-800">৳{{ monthly_revenue }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Revenue (All Time)</div>
+                            <div id="total-revenue" class="h5 mb-0 font-weight-bold text-gray-800">৳{{ total_revenue }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Payments</div>
+                            <div id="pending-payments" class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_payments_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Failed Payments</div>
+                            <div id="failed-payments" class="h5 mb-0 font-weight-bold text-gray-800">{{ failed_payments_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row">
+        <!-- Revenue Trend Chart -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Revenue Trends</h6>
+                    <div class="dropdown no-arrow">
+                        <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in" aria-labelledby="dropdownMenuLink">
+                            <div class="dropdown-header">Time Range:</div>
+                            <a class="dropdown-item" href="#" data-range="week">Last Week</a>
+                            <a class="dropdown-item" href="#" data-range="month">Last Month</a>
+                            <a class="dropdown-item" href="#" data-range="year">Last Year</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods Chart -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Methods</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4 pb-2">
+                        <canvas id="paymentMethodsChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-primary"></i> Cash
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-success"></i> Credit Card
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-info"></i> Bank Transfer
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-warning"></i> Mobile Payment
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Status Chart -->
+    <div class="row">
+        <div class="col-xl-6 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Status Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-pie pt-4 pb-2">
+                        <canvas id="paymentStatusChart"></canvas>
+                    </div>
+                    <div class="mt-4 text-center small">
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-success"></i> Completed
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-warning"></i> Pending
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-danger"></i> Failed
+                        </span>
+                        <span class="mr-2">
+                            <i class="fas fa-circle text-info"></i> Refunded
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Payments Table -->
+        <div class="col-xl-6 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Recent Payments</h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in recent_payments %}
+                                <tr>
+                                    <td>{{ payment.id }}</td>
+                                    <td>{{ payment.created_at|date:"M d, Y" }}</td>
+                                    <td>৳{{ payment.amount }}</td>
+                                    <td>{{ payment.payment_method }}</td>
+                                    <td>
+                                        {% if payment.status == 'completed' %}
+                                        <span class="badge bg-success text-white">Completed</span>
+                                        {% elif payment.status == 'pending' %}
+                                        <span class="badge bg-warning text-white">Pending</span>
+                                        {% elif payment.status == 'failed' %}
+                                        <span class="badge bg-danger text-white">Failed</span>
+                                        {% elif payment.status == 'refunded' %}
+                                        <span class="badge bg-info text-white">Refunded</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Use unpkg CDN instead of jsdelivr -->
+<script src="https://unpkg.com/chart.js@3.7.1/dist/chart.min.js"></script>
+<script>
+    // Global variables for charts
+    let revenueChart;
+    let methodsChart;
+    let statusChart;
+    let currentTimeRange = 'month';
+    let refreshInterval;
+    let isLoading = false;
+    
+    // Error handling function
+    function showError(message) {
+        // Create error alert if it doesn't exist
+        let errorAlert = document.getElementById('errorAlert');
+        if (!errorAlert) {
+            errorAlert = document.createElement('div');
+            errorAlert.id = 'errorAlert';
+            errorAlert.className = 'alert alert-danger alert-dismissible fade show';
+            errorAlert.setAttribute('role', 'alert');
+            errorAlert.innerHTML = `
+                <strong>Error!</strong> <span id="errorMessage">${message}</span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            `;
+            document.querySelector('.container-fluid').insertAdjacentElement('afterbegin', errorAlert);
+        } else {
+            document.getElementById('errorMessage').textContent = message;
+        }
+        
+        // Auto-dismiss after 10 seconds
+        setTimeout(() => {
+            $(errorAlert).alert('close');
+        }, 10000);
+    }
+    
+    // Loading indicator functions
+    function showLoading() {
+        if (isLoading) return;
+        isLoading = true;
+        
+        const loadingOverlay = document.createElement('div');
+        loadingOverlay.id = 'loadingOverlay';
+        loadingOverlay.className = 'position-fixed d-flex justify-content-center align-items-center';
+        loadingOverlay.style.cssText = 'top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.7); z-index: 9999; display: flex;';
+        
+        loadingOverlay.innerHTML = `
+            <div class="spinner-border text-primary" role="status">
+                <span class="sr-only">Loading...</span>
+            </div>
+        `;
+        
+        document.body.appendChild(loadingOverlay);
+    }
+    
+    function hideLoading() {
+        isLoading = false;
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) {
+            document.body.removeChild(overlay);
+        }
+    }
+    
+    // Function to show notification
+    function showNotification(message, type = 'success', duration = 3000) {
+        const notification = document.createElement('div');
+        notification.style.position = 'fixed';
+        notification.style.top = '10px';
+        notification.style.right = '10px';
+        notification.style.color = 'white';
+        notification.style.padding = '15px';
+        notification.style.borderRadius = '5px';
+        notification.style.zIndex = '9999';
+        notification.textContent = message;
+        
+        // Set background color based on type
+        if (type === 'success') {
+            notification.style.backgroundColor = '#4CAF50';
+        } else if (type === 'error') {
+            notification.style.backgroundColor = '#dc3545';
+        } else if (type === 'warning') {
+            notification.style.backgroundColor = '#ffc107';
+            notification.style.color = 'black';
+        } else {
+            notification.style.backgroundColor = '#17a2b8';
+        }
+        
+        document.body.appendChild(notification);
+        
+        // Remove notification after specified duration
+        setTimeout(() => {
+            if (document.body.contains(notification)) {
+                document.body.removeChild(notification);
+            }
+        }, duration);
+        
+        return notification;
+    }
+    
+    // Initialize charts
+    function initCharts() {
+        // Revenue Chart
+        var ctx = document.getElementById('revenueChart').getContext('2d');
+        revenueChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ revenue_dates|safe }},
+                datasets: [{
+                    label: 'Revenue',
+                    data: {{ revenue_data|safe }},
+                    backgroundColor: 'rgba(78, 115, 223, 0.05)',
+                    borderColor: 'rgba(78, 115, 223, 1)',
+                    pointRadius: 3,
+                    pointBackgroundColor: 'rgba(78, 115, 223, 1)',
+                    pointBorderColor: 'rgba(78, 115, 223, 1)',
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: 'rgba(78, 115, 223, 1)',
+                    pointHoverBorderColor: 'rgba(78, 115, 223, 1)',
+                    pointHitRadius: 10,
+                    pointBorderWidth: 2,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                maintainAspectRatio: false,
+                layout: {
+                    padding: {
+                        left: 10,
+                        right: 25,
+                        top: 25,
+                        bottom: 0
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            maxTicksLimit: 7
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            maxTicksLimit: 5,
+                            padding: 10,
+                            callback: function(value, index, values) {
+                                return '৳' + value;
+                            }
+                        },
+                        grid: {
+                            color: 'rgb(234, 236, 244)',
+                            zeroLineColor: 'rgb(234, 236, 244)',
+                            drawBorder: false,
+                            borderDash: [2],
+                            zeroLineBorderDash: [2]
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgb(255, 255, 255)',
+                        bodyColor: '#858796',
+                        titleMarginBottom: 10,
+                        titleColor: '#6e707e',
+                        titleFontSize: 14,
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        intersect: false,
+                        mode: 'index',
+                        caretPadding: 10,
+                        callbacks: {
+                            label: function(context) {
+                                var label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed.y !== null) {
+                                    label += '৳' + context.parsed.y;
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });}
+
+    // Initialize the other charts and setup event listeners
+    function initializeOtherCharts() {
+        // Payment Methods Chart
+        var methodsCtx = document.getElementById('paymentMethodsChart').getContext('2d');
+        methodsChart = new Chart(methodsCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Cash', 'Credit Card', 'Bank Transfer', 'Mobile Payment'],
+                datasets: [{
+                    data: {{ payment_methods_data|safe }},
+                    backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e'],
+                    hoverBackgroundColor: ['#2e59d9', '#17a673', '#2c9faf', '#dda20a'],
+                    hoverBorderColor: 'rgba(234, 236, 244, 1)',
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgb(255, 255, 255)',
+                        bodyColor: '#858796',
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                    }
+                },
+                cutout: '70%',
+            },
+        });
+
+        // Payment Status Chart
+        var statusCtx = document.getElementById('paymentStatusChart').getContext('2d');
+        statusChart = new Chart(statusCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Completed', 'Pending', 'Failed', 'Refunded'],
+                datasets: [{
+                    data: {{ payment_status_data|safe }},
+                    backgroundColor: ['#1cc88a', '#f6c23e', '#e74a3b', '#36b9cc'],
+                    hoverBackgroundColor: ['#17a673', '#dda20a', '#be2617', '#2c9faf'],
+                    hoverBorderColor: 'rgba(234, 236, 244, 1)',
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgb(255, 255, 255)',
+                        bodyColor: '#858796',
+                        borderColor: '#dddfeb',
+                        borderWidth: 1,
+                        xPadding: 15,
+                        yPadding: 15,
+                        displayColors: false,
+                        caretPadding: 10,
+                    }
+                },
+                cutout: '70%',
+            },
+        });
+    }
+    
+    // Function to fetch and update analytics data
+    function fetchAnalyticsData(timeRange = 'month') {
+        currentTimeRange = timeRange;
+        
+        // Create and show loading indicator
+        const loadingIndicator = document.createElement('div');
+        loadingIndicator.id = 'main-loading-indicator';
+        loadingIndicator.style.position = 'fixed';
+        loadingIndicator.style.top = '50%';
+        loadingIndicator.style.left = '50%';
+        loadingIndicator.style.transform = 'translate(-50%, -50%)';
+        loadingIndicator.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
+        loadingIndicator.style.color = 'white';
+        loadingIndicator.style.padding = '20px';
+        loadingIndicator.style.borderRadius = '10px';
+        loadingIndicator.style.zIndex = '10000';
+        loadingIndicator.style.display = 'none'; // Start hidden
+        loadingIndicator.innerHTML = 'Loading data...';
+        document.body.appendChild(loadingIndicator);
+        
+        // Set a timeout to show the loading indicator only if the fetch takes longer than 500ms
+        const loadingTimeout = setTimeout(() => {
+            const indicator = document.getElementById('main-loading-indicator');
+            if (indicator) indicator.style.display = 'block';
+        }, 500);
+        
+        // Get CSRF token
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        console.log('Fetching analytics data with time range:', timeRange);
+        
+        // Log the full URL being fetched for debugging
+        const apiUrl = `{% url 'admin_panel:payment_analytics_data' %}?time_range=${timeRange}`;
+        console.log('API URL:', apiUrl);
+        
+        fetch(apiUrl, {
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            },
+            credentials: 'same-origin'
+        })
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Clear the loading timeout and remove indicator if it exists
+                clearTimeout(loadingTimeout);
+                const indicator = document.getElementById('main-loading-indicator');
+                if (indicator) document.body.removeChild(indicator);
+                
+                console.log('Received data (raw):', JSON.stringify(data));
+                
+                if (!data.success) {
+                    throw new Error(data.error || 'Unknown error occurred');
+                }
+                
+                // Update summary cards directly with a visible notification
+                try {
+                    console.log('Updating summary cards with data:', data);
+                    
+                    // Check if elements exist before updating
+                    const monthlyRevenueEl = document.getElementById('monthly-revenue');
+                    const totalRevenueEl = document.getElementById('total-revenue');
+                    const pendingPaymentsEl = document.getElementById('pending-payments');
+                    const failedPaymentsEl = document.getElementById('failed-payments');
+                    
+                    // Log element status to debug
+                    console.log('Elements found:', {
+                        monthlyRevenue: !!monthlyRevenueEl,
+                        totalRevenue: !!totalRevenueEl,
+                        pendingPayments: !!pendingPaymentsEl,
+                        failedPayments: !!failedPaymentsEl
+                    });
+                    
+                    // Update the values with error checking and visual feedback
+                    if (monthlyRevenueEl) {
+                        monthlyRevenueEl.innerHTML = '৳' + data.monthly_revenue;
+                        monthlyRevenueEl.style.transition = 'color 0.3s';
+                        monthlyRevenueEl.style.color = '#28a745';
+                        setTimeout(() => { monthlyRevenueEl.style.color = ''; }, 1000);
+                    }
+                    if (totalRevenueEl) {
+                        totalRevenueEl.innerHTML = '৳' + data.total_revenue;
+                        totalRevenueEl.style.transition = 'color 0.3s';
+                        totalRevenueEl.style.color = '#28a745';
+                        setTimeout(() => { totalRevenueEl.style.color = ''; }, 1000);
+                    }
+                    if (pendingPaymentsEl) {
+                        pendingPaymentsEl.innerHTML = data.pending_payments_count;
+                        pendingPaymentsEl.style.transition = 'color 0.3s';
+                        pendingPaymentsEl.style.color = '#ffc107';
+                        setTimeout(() => { pendingPaymentsEl.style.color = ''; }, 1000);
+                    }
+                    if (failedPaymentsEl) {
+                        failedPaymentsEl.innerHTML = data.failed_payments_count;
+                        failedPaymentsEl.style.transition = 'color 0.3s';
+                        failedPaymentsEl.style.color = '#dc3545';
+                        setTimeout(() => { failedPaymentsEl.style.color = ''; }, 1000);
+                    }
+                    
+                    // Show a notification that values were updated
+                    showNotification('Values updated at ' + new Date().toLocaleTimeString(), 'success', 3000);
+                    
+                    console.log('Values updated successfully:', {
+                        monthlyRevenue: '৳' + data.monthly_revenue,
+                        totalRevenue: '৳' + data.total_revenue,
+                        pendingPayments: data.pending_payments_count,
+                        failedPayments: data.failed_payments_count
+                    });
+                } catch (error) {
+                    console.error('Error updating values:', error);
+                    alert('Error updating values: ' + error.message);
+                }
+                
+                // Update revenue chart
+                
+                // Update revenue chart
+                revenueChart.data.labels = data.revenue_dates;
+                revenueChart.data.datasets[0].data = data.revenue_data;
+                revenueChart.update();
+                
+                // Update payment methods chart
+                const methodsData = [
+                    data.payment_methods.cash,
+                    data.payment_methods.credit_card,
+                    data.payment_methods.bank_transfer,
+                    data.payment_methods.mobile_payment
+                ];
+                methodsChart.data.datasets[0].data = methodsData;
+                methodsChart.update();
+                
+                // Update payment status chart
+                const statusData = [
+                    data.payment_status.completed,
+                    data.payment_status.pending,
+                    data.payment_status.failed,
+                    data.payment_status.refunded
+                ];
+                statusChart.data.datasets[0].data = statusData;
+                statusChart.update();
+                
+                // Update recent payments table
+                updateRecentPaymentsTable(data.recent_payments);
+                
+                hideLoading();
+            })
+            .catch(error => {
+                hideLoading();
+                showError(`Failed to load analytics data: ${error.message}`);
+                console.error('Error fetching analytics data:', error);
+                
+                // Try again after 30 seconds if auto-refresh is enabled
+                if (refreshInterval) {
+                    setTimeout(() => fetchAnalyticsData(currentTimeRange), 30000);
+                }
+            });
+    }
+    
+    // Update recent payments table
+    function updateRecentPaymentsTable(payments) {
+        const tableBody = document.querySelector('table tbody');
+        if (!tableBody) return;
+        
+        // Clear existing rows
+        tableBody.innerHTML = '';
+        
+        // Add new rows
+        payments.forEach(payment => {
+            const row = document.createElement('tr');
+            
+            // Format status with appropriate color
+            let statusClass = '';
+            switch(payment.status) {
+                case 'completed':
+                    statusClass = 'text-success';
+                    break;
+                case 'pending':
+                    statusClass = 'text-warning';
+                    break;
+                case 'failed':
+                    statusClass = 'text-danger';
+                    break;
+                case 'refunded':
+                    statusClass = 'text-info';
+                    break;
+            }
+            
+            row.innerHTML = `
+                <td>${payment.id}</td>
+                <td>${payment.date}</td>
+                <td>৳${payment.amount}</td>
+                <td>${payment.method}</td>
+                <td><span class="${statusClass}">${payment.status}</span></td>
+            `;
+            
+            tableBody.appendChild(row);
+        });
+    }
+    
+    // Time range selector for revenue chart
+    function setupEventListeners() {
+        document.querySelectorAll('[data-range]').forEach(function(element) {
+            element.addEventListener('click', function(e) {
+                e.preventDefault();
+                const range = this.getAttribute('data-range');
+                fetchAnalyticsData(range);
+            });
+        });
+        
+        // Export button
+        document.getElementById('exportAnalytics').addEventListener('click', function() {
+            // Implement export functionality here
+            alert('Export functionality will be implemented soon!');
+        });
+        
+        // Auto-refresh toggle
+        const refreshToggle = document.createElement('button');
+        refreshToggle.className = 'btn btn-outline-primary ml-2';
+        refreshToggle.innerHTML = '<i class="fas fa-sync-alt"></i> Auto Refresh: Off';
+        refreshToggle.id = 'autoRefreshToggle';
+        
+        document.querySelector('.d-sm-flex .btn-success').insertAdjacentElement('afterend', refreshToggle);
+        
+        refreshToggle.addEventListener('click', function() {
+            if (refreshInterval) {
+                // Turn off auto-refresh
+                clearInterval(refreshInterval);
+                refreshInterval = null;
+                this.innerHTML = '<i class="fas fa-sync-alt"></i> Auto Refresh: Off';
+                this.className = 'btn btn-outline-primary ml-2';
+            } else {
+                // Turn on auto-refresh (every 60 seconds)
+                refreshInterval = setInterval(() => fetchAnalyticsData(currentTimeRange), 60000);
+                this.innerHTML = '<i class="fas fa-sync-alt fa-spin"></i> Auto Refresh: On';
+                this.className = 'btn btn-primary ml-2';
+            }
+        });
+        
+        // Manual refresh button
+        const manualRefresh = document.createElement('button');
+        manualRefresh.className = 'btn btn-outline-secondary ml-2';
+        manualRefresh.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh Now';
+        
+        document.querySelector('.d-sm-flex .btn-success').insertAdjacentElement('afterend', manualRefresh);
+        
+        manualRefresh.addEventListener('click', function() {
+            fetchAnalyticsData(currentTimeRange);
+        });
+    }
+    
+    // Initialize everything when the page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if there's an error message from the server
+        const serverError = '{{ error|default:"" }}';
+        if (serverError) {
+            showError(`Server error: ${serverError}`);
+        }
+        
+        // Initialize charts
+        initCharts();
+        initializeOtherCharts();
+        
+        // Setup event listeners
+        setupEventListeners();
+        
+        // Fetch initial data
+        console.log('Fetching initial analytics data...');
+        fetchAnalyticsData('month');
+        
+        // Set up auto-refresh every 30 seconds
+        setInterval(function() {
+            console.log('Auto-refreshing analytics data...');
+            fetchAnalyticsData('month');
+        }, 30000);
+        
+        // Force update summary cards with direct DOM manipulation after a delay
+        // This is a fallback mechanism to ensure values are displayed
+        setTimeout(function() {
+            console.log('Running fallback update mechanism');
+            updateSummaryCardsDirectly();
+        }, 2000);
+    });
+    
+    // Fallback function to directly update summary cards
+    function updateSummaryCardsDirectly() {
+        console.log('Running fallback update function');
+        
+        // Create and show loading indicator
+        const loadingIndicator = document.createElement('div');
+        loadingIndicator.id = 'fallback-loading-indicator';
+        loadingIndicator.style.position = 'fixed';
+        loadingIndicator.style.top = '50%';
+        loadingIndicator.style.left = '50%';
+        loadingIndicator.style.transform = 'translate(-50%, -50%)';
+        loadingIndicator.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
+        loadingIndicator.style.color = 'white';
+        loadingIndicator.style.padding = '20px';
+        loadingIndicator.style.borderRadius = '10px';
+        loadingIndicator.style.zIndex = '10000';
+        loadingIndicator.style.display = 'none'; // Start hidden
+        loadingIndicator.innerHTML = 'Loading data...';
+        document.body.appendChild(loadingIndicator);
+        
+        // Set a timeout to show the loading indicator only if the fetch takes longer than 500ms
+        const loadingTimeout = setTimeout(() => {
+            const indicator = document.getElementById('fallback-loading-indicator');
+            if (indicator) indicator.style.display = 'block';
+        }, 500);
+        
+        // Get CSRF token
+        const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        // Fetch data from the API
+        const apiUrl = `{% url 'admin_panel:payment_analytics_data' %}?time_range=${currentTimeRange || 'month'}`;
+        console.log('Fallback: Fetching from API URL:', apiUrl);
+        
+        fetch(apiUrl, {
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            console.log('Fallback: Response status:', response.status);
+            if (!response.ok) {
+                throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            // Clear the loading timeout and remove indicator if it exists
+            clearTimeout(loadingTimeout);
+            const indicator = document.getElementById('fallback-loading-indicator');
+            if (indicator) document.body.removeChild(indicator);
+            
+            console.log('Fallback: Received data:', data);
+            
+            if (!data.success) {
+                throw new Error('API returned success: false');
+            }
+            
+            // Update the elements directly
+            const elements = {
+                'monthly-revenue': document.getElementById('monthly-revenue'),
+                'total-revenue': document.getElementById('total-revenue'),
+                'pending-payments': document.getElementById('pending-payments'),
+                'failed-payments': document.getElementById('failed-payments')
+            };
+            
+            // Log element status
+            console.log('Fallback: Elements found:', {
+                monthlyRevenue: !!elements['monthly-revenue'],
+                totalRevenue: !!elements['total-revenue'],
+                pendingPayments: !!elements['pending-payments'],
+                failedPayments: !!elements['failed-payments']
+            });
+            
+            // Update with visual feedback
+            if (elements['monthly-revenue']) {
+                elements['monthly-revenue'].innerHTML = '৳' + data.monthly_revenue;
+                elements['monthly-revenue'].style.transition = 'color 0.3s';
+                elements['monthly-revenue'].style.color = '#28a745';
+                setTimeout(() => { elements['monthly-revenue'].style.color = ''; }, 1000);
+            }
+            
+            if (elements['total-revenue']) {
+                elements['total-revenue'].innerHTML = '৳' + data.total_revenue;
+                elements['total-revenue'].style.transition = 'color 0.3s';
+                elements['total-revenue'].style.color = '#28a745';
+                setTimeout(() => { elements['total-revenue'].style.color = ''; }, 1000);
+            }
+            
+            if (elements['pending-payments']) {
+                elements['pending-payments'].innerHTML = data.pending_payments_count;
+                elements['pending-payments'].style.transition = 'color 0.3s';
+                elements['pending-payments'].style.color = '#ffc107';
+                setTimeout(() => { elements['pending-payments'].style.color = ''; }, 1000);
+            }
+            
+            if (elements['failed-payments']) {
+                elements['failed-payments'].innerHTML = data.failed_payments_count;
+                elements['failed-payments'].style.transition = 'color 0.3s';
+                elements['failed-payments'].style.color = '#dc3545';
+                setTimeout(() => { elements['failed-payments'].style.color = ''; }, 1000);
+            }
+            
+            // Show a notification that values were updated
+            showNotification('Fallback update successful at ' + new Date().toLocaleTimeString(), 'success', 3000);
+            
+            console.log('Values updated successfully:', {
+                monthlyRevenue: data.monthly_revenue,
+                totalRevenue: data.total_revenue,
+                pendingPayments: data.pending_payments_count,
+                failedPayments: data.failed_payments_count
+            });
+        })
+        .catch(error => {
+            // Clear the loading timeout and remove indicator if it exists
+            clearTimeout(loadingTimeout);
+            const indicator = document.getElementById('fallback-loading-indicator');
+            if (indicator) document.body.removeChild(indicator);
+            
+            console.error('Fallback: Error fetching data:', error);
+            
+            // Show error notification
+            showNotification('Error loading data: ' + error.message, 'error', 5000);
+        });
+     }
+</script>
+{% endblock %}

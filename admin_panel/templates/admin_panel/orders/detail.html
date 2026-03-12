@@ -1,0 +1,596 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Order Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Order #{{ order.id }}</h1>
+        <div>
+            <a href="{% url 'admin_panel:order_edit' order.id %}" class="btn btn-primary"><i class="fas fa-edit fa-sm"></i> Edit</a>
+            <a href="{% url 'admin_panel:order_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to List</a>
+        </div>
+    </div>
+
+    <!-- Order Status Card -->
+    <div class="row">
+        <div class="col-xl-12 col-md-12 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col-auto mr-3">
+                            <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                        </div>
+                        <div class="col mr-2">
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                Order Status: 
+                                <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'processing' %}bg-primary{% elif order.status == 'shipped' %}bg-info{% elif order.status == 'canceled' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
+                                    {{ order.status|title }}
+                                </span>
+                            </div>
+                            <div class="mt-2">
+                                <span class="mr-3"><i class="fas fa-calendar fa-fw"></i> {{ order.created_at|date:"F d, Y H:i" }}</span>
+                                <span class="mr-3"><i class="fas fa-money-bill fa-fw"></i> Payment: 
+                                    <span class="badge {% if order.payment_status == 'verified' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% else %}bg-danger{% endif %} text-white">
+                                        {{ order.payment_status|title }}
+                                    </span>
+                                </span>
+                                <span><i class="fas fa-truck fa-fw"></i> Delivery: 
+                                    {% if delivery and delivery.delivery_staff %}
+                                    <a href="{% url 'admin_panel:staff_detail' delivery.delivery_staff.id %}">{{ delivery.delivery_staff.name }}</a>
+                                    {% else %}
+                                    <span class="text-muted">Not assigned</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <div class="dropdown no-arrow">
+                                <button class="btn btn-primary dropdown-toggle" type="button" id="statusDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Update Status
+                                </button>
+                                <ul class="dropdown-menu" aria-labelledby="statusDropdown">
+                                    <li>
+                                        <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="pending">
+                                            <button type="submit" class="btn btn-sm btn-link text-secondary w-100 text-start">Pending</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="processing">
+                                            <button type="submit" class="btn btn-sm btn-link text-primary w-100 text-start">Processing</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="shipped">
+                                            <button type="submit" class="btn btn-sm btn-link text-info w-100 text-start">Shipped</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="delivered">
+                                            <button type="submit" class="btn btn-sm btn-link text-success w-100 text-start">Delivered</button>
+                                        </form>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="canceled">
+                                            <button type="submit" class="btn btn-sm btn-link text-danger w-100 text-start">Canceled</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Order Details -->
+        <div class="col-xl-8 col-lg-7">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Order Items</h6>
+                    <a href="{% url 'admin_panel:order_invoice' order.id %}" class="btn btn-sm btn-primary"><i class="fas fa-file-invoice fa-sm"></i> Generate Invoice</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Price</th>
+                                    <th>Quantity</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="img-thumbnail mr-3" style="width: 50px; height: 50px;">
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">{{ item.product.title }}</h6>
+                                                <small class="text-muted">{{ item.product.category }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>৳{{ item.price|floatformat:2 }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td class="text-end">৳{{ item.total_price|floatformat:2 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                                    <td class="text-end">৳{{ order.subtotal|floatformat:2 }}</td>
+                                </tr>
+                                {% if order.discount_amount %}
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Discount:</strong></td>
+                                    <td class="text-end">-৳{{ order.discount_amount|floatformat:2 }}</td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Shipping:</strong></td>
+                                    <td class="text-end">৳{{ order.shipping_cost|floatformat:2 }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                    <td class="text-end"><strong>৳{{ order.total_amount|floatformat:2 }}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Timeline -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Order Timeline</h6>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for event in order.events.all %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h6 class="timeline-title">{{ event.get_event_type_display }}</h6>
+                                <p class="timeline-text">{{ event.description }}</p>
+                                <p class="timeline-date">{{ event.created_at|date:"F d, Y H:i" }}</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-center text-muted">No events recorded for this order.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer and Delivery Info -->
+        <div class="col-xl-4 col-lg-5">
+            <!-- Customer Info -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Customer Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        {% if order.customer.profile_image %}
+                        <img class="img-profile rounded-circle mb-2" src="{{ order.customer.profile_image.url }}" width="80" height="80">
+                        {% else %}
+                        <div class="img-profile rounded-circle mb-2 bg-primary d-flex align-items-center justify-content-center" style="width: 80px; height: 80px; margin: 0 auto;">
+                            <span class="text-white font-weight-bold" style="font-size: 1.5rem;">{{ order.customer.name|slice:":1" }}</span>
+                        </div>
+                        {% endif %}
+                        <h5 class="mb-0">{{ order.customer.name }}</h5>
+                        <a href="{% url 'admin_panel:customer_detail' order.customer.id %}" class="btn btn-sm btn-link">View Profile</a>
+                    </div>
+                    <hr>
+                    <p><i class="fas fa-envelope fa-fw mr-2 text-gray-400"></i> {{ order.customer.email }}</p>
+                    <p><i class="fas fa-phone fa-fw mr-2 text-gray-400"></i> {{ order.customer.phone }}</p>
+                    <p><i class="fas fa-shopping-cart fa-fw mr-2 text-gray-400"></i> {{ order.customer.orders_count }} orders</p>
+                </div>
+            </div>
+
+            <!-- Shipping Info -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Shipping Information</h6>
+                </div>
+                <div class="card-body">
+                    <h6 class="font-weight-bold">Delivery Address</h6>
+                    <p>{{ order.shipping_address }}</p>
+                    <p>{{ order.shipping_city }}, {{ order.shipping_state }} {{ order.shipping_zip }}</p>
+                    <p>{{ order.shipping_country }}</p>
+                    
+                    <hr>
+                    
+                    <h6 class="font-weight-bold">Delivery Details</h6>
+                    <p><strong>Requested Date:</strong> {{ order.delivery_date|date:"F d, Y" }}</p>
+                    <p><strong>Requested Time:</strong> {{ order.delivery_time|default:"Any time" }}</p>
+                    
+                    {% if order.delivery_instructions %}
+                    <hr>
+                    <h6 class="font-weight-bold">Delivery Instructions</h6>
+                    <p>{{ order.delivery_instructions }}</p>
+                    {% endif %}
+                    
+                    {% if delivery and delivery.delivery_staff %}
+                    <hr>
+                    <h6 class="font-weight-bold">Delivery Staff</h6>
+                    <div class="d-flex align-items-center">
+                        <div class="mr-3">
+                            {% if delivery.delivery_staff.profile_image %}
+                            <img class="img-profile rounded-circle" src="{{ delivery.delivery_staff.profile_image.url }}" width="50" height="50">
+                            {% else %}
+                            <div class="img-profile rounded-circle bg-info d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                <span class="text-white font-weight-bold">{{ delivery.delivery_staff.name|slice:":1" }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h6 class="mb-0">{{ delivery.delivery_staff.name }}</h6>
+                            <p class="mb-0 text-muted">{{ delivery.delivery_staff.phone }}</p>
+                            <a href="{% url 'admin_panel:staff_detail' delivery.delivery_staff.id %}" class="btn btn-sm btn-link p-0">View Profile</a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <hr>
+                    <div class="text-center">
+                        <p class="text-muted mb-2">No delivery staff assigned</p>
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#assignStaffModal">
+                            <i class="fas fa-user-plus fa-sm"></i> Assign Staff
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Payment Info -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Information</h6>
+                    <div class="dropdown no-arrow">
+                        <button class="btn btn-sm btn-primary dropdown-toggle" type="button" id="paymentDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            Update Payment
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="paymentDropdown">
+                            <li>
+                                <button type="button" class="btn btn-sm btn-link text-success w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="paid">Mark as Paid</button>
+                            </li>
+                            <li>
+                                <button type="button" class="btn btn-sm btn-link text-warning w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="pending">Mark as Pending</button>
+                            </li>
+                            <li>
+                                <button type="button" class="btn btn-sm btn-link text-danger w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="failed">Mark as Failed</button>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <button type="button" class="btn btn-sm btn-link text-info w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="refunded">Mark as Refunded</button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+                    <p><strong>Payment Status:</strong> 
+                        <span class="badge {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% elif order.payment_status == 'refunded' %}bg-info{% else %}bg-danger{% endif %} text-white">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </p>
+                    {% if payment %}
+                        {% if payment.transaction_id %}
+                        <p><strong>Transaction ID:</strong> {{ payment.transaction_id }}</p>
+                        {% endif %}
+                        {% if payment.created_at %}
+                        <p><strong>Payment Date:</strong> {{ payment.created_at|date:"F d, Y H:i" }}</p>
+                        {% endif %}
+                        
+                        <!-- Payment Method Details -->
+                        <div class="mt-3">
+                            <h6 class="font-weight-bold">Payment Method Details</h6>
+                            {% if payment.payment_method == 'credit_card' %}
+                                <p><strong>Card Type:</strong> {{ payment.card_type|default:"Not specified" }}</p>
+                                {% if payment.card_last4 %}
+                                <p><strong>Card Number:</strong> **** **** **** {{ payment.card_last4 }}</p>
+                                {% endif %}
+                                {% if payment.card_exp_month and payment.card_exp_year %}
+                                <p><strong>Expiration:</strong> {{ payment.card_exp_month }}/{{ payment.card_exp_year }}</p>
+                                {% endif %}
+                            {% elif payment.payment_method == 'bank_transfer' %}
+                                <p><strong>Bank:</strong> {{ payment.bank_name|default:"Not specified" }}</p>
+                                {% if payment.account_last4 %}
+                                <p><strong>Account:</strong> **** **** **** {{ payment.account_last4 }}</p>
+                                {% endif %}
+                            {% elif payment.payment_method == 'paypal' %}
+                                <p><strong>PayPal Email:</strong> {{ payment.paypal_email|default:"Not specified" }}</p>
+                            {% elif payment.payment_method == 'cash' %}
+                                <p><strong>Cash Payment</strong></p>
+                                {% if payment.received_by %}
+                                <p><strong>Received By:</strong> {{ payment.received_by }}</p>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        {% if order.transaction_id %}
+                        <p><strong>Transaction ID:</strong> {{ order.transaction_id }}</p>
+                        {% endif %}
+                        {% if order.payment_date %}
+                        <p><strong>Payment Date:</strong> {{ order.payment_date|date:"F d, Y H:i" }}</p>
+                        {% endif %}
+                    {% endif %}
+                    
+                    {% if order.payment_notes %}
+                    <hr>
+                    <h6 class="font-weight-bold">Payment Notes</h6>
+                    <p>{{ order.payment_notes }}</p>
+                    {% endif %}
+                    
+                    <!-- Payment History Section -->
+                    <hr>
+                    <h6 class="font-weight-bold">Payment History</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Changed By</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for history in order.payment_history.all %}
+                                <tr>
+                                    <td>{{ history.timestamp|date:"M d, Y H:i" }}</td>
+                                    <td>
+                                        <span class="badge {% if history.status == 'paid' %}bg-success{% elif history.status == 'pending' %}bg-warning{% elif history.status == 'failed' %}bg-danger{% elif history.status == 'refunded' %}bg-info{% endif %}">
+                                            {{ history.status }}
+                                        </span>
+                                    </td>
+                                    <td>{{ history.changed_by.username|default:"System" }}</td>
+                                    <td>{{ history.notes|default:"-" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center">No payment history available</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="font-weight-bold mb-0">Payment Verification</h6>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#verifyPaymentModal">
+                            <i class="fas fa-check-circle fa-sm"></i> Verify Payment
+                        </button>
+                    </div>
+                    {% if payment_verification %}
+                    <div class="mt-3">
+                        <p><strong>Status:</strong> 
+                            <span class="badge {% if payment_verification.status == 'verified' %}bg-success{% elif payment_verification.status == 'pending' %}bg-warning{% elif payment_verification.status == 'refunded' %}bg-info{% else %}bg-danger{% endif %} text-white">
+                                {{ payment_verification.get_status_display }}
+                            </span>
+                        </p>
+                        {% if payment_verification.verified_by %}
+                        <p><strong>Verified By:</strong> {{ payment_verification.verified_by.username }}</p>
+                        {% endif %}
+                        {% if payment_verification.verification_date %}
+                        <p><strong>Verification Date:</strong> {{ payment_verification.verification_date|date:"F d, Y H:i" }}</p>
+                        {% endif %}
+                        {% if payment_verification.receipt_image %}
+                        <p><strong>Payment Receipt:</strong></p>
+                        <div class="mb-3">
+                            <img src="{{ payment_verification.receipt_image.url }}" alt="Payment Receipt" class="img-fluid img-thumbnail" style="max-height: 300px;">
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted mt-2">No verification information available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment Status Update Modal -->
+<div class="modal fade" id="paymentStatusModal" tabindex="-1" aria-labelledby="paymentStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="paymentStatusModalLabel">Update Payment Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'admin_panel:order_update_payment' order.id %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <input type="hidden" name="payment_status" id="payment_status_input" value="">
+                    <div class="form-group mb-3">
+                        <label for="payment_notes">Notes</label>
+                        <textarea class="form-control" id="payment_notes" name="payment_notes" rows="3" placeholder="Add payment notes here..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Staff Modal -->
+    <div class="modal fade" id="assignStaffModal" tabindex="-1" aria-labelledby="assignStaffModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="assignStaffModalLabel">Assign Delivery Staff</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{% url 'admin_panel:order_assign_staff' order.id %}" method="post">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="staff_id">Select Staff Member</label>
+                            <select class="form-control" id="staff_id" name="staff_id" required>
+                                <option value="">-- Select Delivery Staff --</option>
+                                {% for staff in delivery_staff %}
+                                <option value="{{ staff.id }}">{{ staff.name }} ({{ staff.phone }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Assign</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Payment Verification Modal -->
+    <div class="modal fade" id="verifyPaymentModal" tabindex="-1" aria-labelledby="verifyPaymentModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="verifyPaymentModalLabel">Verify Payment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form action="{% url 'admin_panel:order_verify_payment' order.id %}" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                        <div class="form-group mb-3">
+                            <label for="verification_status">Verification Status</label>
+                            <select class="form-control" id="verification_status" name="verification_status" required>
+                                <option value="">-- Select Status --</option>
+                                <option value="verified">Verified</option>
+                                <option value="pending">Pending Verification</option>
+                                <option value="failed">Failed</option>
+                                <option value="refunded">Refunded</option>
+                            </select>
+                        </div>
+                        <div class="form-group mb-3">
+                            <label for="receipt_image">Payment Receipt/Proof</label>
+                            <input type="file" class="form-control" id="receipt_image" name="receipt_image" accept="image/*">
+                            <small class="text-muted">Upload a screenshot or photo of payment confirmation</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="verification_notes">Notes</label>
+                            <textarea class="form-control" id="verification_notes" name="verification_notes" rows="3" placeholder="Add verification notes here..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Verification</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_css %}
+<style>
+    /* Timeline styling */
+    .timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    .timeline:before {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 0;
+        height: 100%;
+        width: 2px;
+        background-color: #e3e6f0;
+    }
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    .timeline-marker {
+        position: absolute;
+        left: -30px;
+        top: 0;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: #4e73df;
+        border: 2px solid #fff;
+    }
+    .timeline-content {
+        padding-bottom: 10px;
+    }
+    .timeline-title {
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+    .timeline-text {
+        margin-bottom: 5px;
+    }
+    .timeline-date {
+        font-size: 0.8rem;
+        color: #858796;
+    }
+</style>
+{% endblock %}
+
+<script>
+    // Set payment status in modal when status buttons are clicked
+    document.addEventListener('DOMContentLoaded', function() {
+        const paymentStatusModal = document.getElementById('paymentStatusModal');
+        if (paymentStatusModal) {
+            paymentStatusModal.addEventListener('show.bs.modal', function(event) {
+                const button = event.relatedTarget;
+                const status = button.getAttribute('data-status');
+                const statusInput = document.getElementById('payment_status_input');
+                const modalTitle = paymentStatusModal.querySelector('.modal-title');
+                
+                statusInput.value = status;
+                
+                // Update modal title based on status
+                let statusText = '';
+                switch(status) {
+                    case 'paid':
+                        statusText = 'Mark as Paid';
+                        break;
+                    case 'pending':
+                        statusText = 'Mark as Pending';
+                        break;
+                    case 'failed':
+                        statusText = 'Mark as Failed';
+                        break;
+                    case 'refunded':
+                        statusText = 'Mark as Refunded';
+                        break;
+                    default:
+                        statusText = 'Update Payment Status';
+                }
+                
+                modalTitle.textContent = statusText;
+            });
+        }
+    });
+</script>
+{% endblock %}

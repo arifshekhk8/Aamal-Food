@@ -1,0 +1,123 @@
+{% extends 'admin_panel/base.html' %}
+{% load static %}
+
+{% block title %}Process Salary Payment - {{ staff.name }}{% endblock %}
+
+{% block content %}
+<!-- Page Heading -->
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Process Salary Payment</h1>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Salary Payment for {{ staff.name }}</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'admin_panel:salary_payment' staff.id %}">
+                    {% csrf_token %}
+                    
+                    <!-- Staff Information -->
+                    <div class="mb-4">
+                        <h5 class="font-weight-bold">Staff Information</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Name:</strong> {{ staff.name }}</p>
+                                <p><strong>Position:</strong> {{ staff.position }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Monthly Salary:</strong> <i class="fas fa-money-bill-wave me-1 text-success"></i> ৳{{ staff.salary }}</p>
+                                <p><strong>Payment Date:</strong> {{ staff.payment_date }}th of each month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Payment Details -->
+                    <div class="mb-4">
+                        <h5 class="font-weight-bold">Payment Details</h5>
+                        
+                        <!-- Amount -->
+                        <div class="mb-3">
+                            <label for="amount" class="form-label">Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-money-bill-wave"></i></span>
+                                <input type="number" class="form-control" id="amount" name="amount" value="{{ staff.salary }}" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Payment Date -->
+                        <div class="mb-3">
+                            <label for="payment_date" class="form-label">Payment Date</label>
+                            <input type="date" class="form-control" id="payment_date" name="payment_date" value="{% now 'Y-m-d' %}" required>
+                        </div>
+                        
+                        <!-- Payment Method -->
+                        <div class="mb-3">
+                            <label for="payment_method" class="form-label">Payment Method</label>
+                            <select class="form-control" id="payment_method" name="payment_method" required>
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="check">Check</option>
+                                <option value="mobile_payment">Mobile Payment</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Reference Number -->
+                        <div class="mb-3">
+                            <label for="reference_number" class="form-label">Reference Number</label>
+                            <input type="text" class="form-control" id="reference_number" name="reference_number" placeholder="Transaction ID, Check Number, etc.">
+                        </div>
+                        
+                        <!-- Notes -->
+                        <div class="mb-3">
+                            <label for="notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Any additional notes about this payment"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Buttons -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'admin_panel:staff_detail' staff.id %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Staff Detail
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save"></i> Process Payment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Payments Card -->
+    <div class="col-lg-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Recent Payments</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group">
+                    {% for payment in staff.salarypayment_set.all|slice:":5" %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ payment.payment_date|date:"M d, Y" }}</h6>
+                            <span><i class="fas fa-money-bill-wave me-1 text-success"></i> ৳{{ payment.amount }}</span>
+                        </div>
+                        <p class="mb-1">{{ payment.get_payment_method_display }}</p>
+                        <small>{{ payment.notes|truncatechars:50|default:"No notes" }}</small>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-3">
+                        <p class="text-muted">No recent payments found</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

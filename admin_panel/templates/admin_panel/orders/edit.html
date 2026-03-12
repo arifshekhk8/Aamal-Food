@@ -1,0 +1,93 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Edit Order{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Edit Order #{{ order.id }}</h1>
+        <a href="{% url 'admin_panel:order_detail' order.id %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to Order</a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Order Information</h6>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="form-group row mb-3">
+                            <label for="customer_name" class="col-sm-3 col-form-label">Customer Name</label>
+                            <div class="col-sm-9">
+                                <input type="text" class="form-control" id="customer_name" name="customer_name" value="{{ order.customer_name }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group row mb-3">
+                            <label for="customer_email" class="col-sm-3 col-form-label">Email</label>
+                            <div class="col-sm-9">
+                                <input type="email" class="form-control" id="customer_email" name="customer_email" value="{{ order.customer_email }}">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group row mb-3">
+                            <label for="customer_mobile" class="col-sm-3 col-form-label">Mobile</label>
+                            <div class="col-sm-9">
+                                <input type="text" class="form-control" id="customer_mobile" name="customer_mobile" value="{{ order.customer_mobile }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group row mb-3">
+                            <label for="shipping_address" class="col-sm-3 col-form-label">Shipping Address</label>
+                            <div class="col-sm-9">
+                                <textarea class="form-control" id="shipping_address" name="shipping_address" rows="3" required>{{ order.shipping_address }}</textarea>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group row">
+                            <div class="col-sm-9 offset-sm-3">
+                                <button type="submit" class="btn btn-primary">Save Changes</button>
+                                <a href="{% url 'admin_panel:order_detail' order.id %}" class="btn btn-secondary">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Order Summary</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <strong>Order ID:</strong> #{{ order.id }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Date:</strong> {{ order.created_at|date:"F d, Y H:i" }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Status:</strong> 
+                        <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'processing' %}bg-primary{% elif order.status == 'shipped' %}bg-info{% elif order.status == 'cancelled' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Payment Status:</strong>
+                        <span class="badge {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% else %}bg-danger{% endif %} text-white">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Total Amount:</strong> ${{ order.total_cost }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}About | Aamal Foods{% endblock title %}
+
+
+<!-- Banner Slider carouselExampleDark-->
+{% block banner_slider %}
+<div id="carouselExampleDark" class="carousel carousel-dark slide" data-bs-ride="carousel">
+  <div class="carousel-indicators">
+    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="1" aria-label="Slide 2"></button>    
+  </div>
+  <div class="carousel-inner">
+    <div class="carousel-item active" data-bs-interval="5000">
+      <img src="{% static 'app/images/banner/b1.png'%}" class="d-block w-100" alt="banner image">
+      <div class="carousel-caption d-none d-md-block">
+        <h5>First slide label</h5>
+        <p>Some representative placeholder content for the first slide.</p>
+      </div>
+    </div>
+   
+    <div class="carousel-item" data-bs-interval="2000">
+      <img src="{% static "app/images/banner/b3.png" %}" class="d-block w-100" alt="banner image">
+      <div class="carousel-caption d-none d-md-block">
+        <h5>Third slide label</h5>
+        <p>Some representative placeholder content for the third slide.</p>
+      </div>
+    </div>
+  </div>
+  <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="prev">
+    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">Previous</span>
+  </button>
+  <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="next">
+    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+    <span class="visually-hidden">Next</span>
+  </button>
+</div>
+{%endblock banner_slider%} 
+
+
+{% block main-content %}
+
+<!-- Tailwind CSS CDN for styling, added here since it's not in the base template -->
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    /* Using Inter font as specified by the design guidelines */
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #f7f7f7;
+        background-image: radial-gradient(#e5e5e5 1px, transparent 1px);
+        background-size: 10px 10px;
+    }
+</style>
+
+<div class="container mt-5">
+  <div class="bg-white p-8 md:p-12 rounded-3xl shadow-lg text-center">
+        <h2 class="text-2xl font-bold text-red-600 mb-6">
+                    About us
+        </h2>
+    <p class="fs-5 text-left mb-6" style="text-align: justify;">
+      At Aamal Foods, we are passionate about bringing the finest baked goods to your table. Our journey began with a simple mission: to create delicious, high-quality products that delight our customers. From freshly baked breads and pastries to custom cakes for every occasion, we take pride in our craftsmanship and commitment to excellence.
+    </p>
+    <br>
+    <p class="fs-5 text-left mb-6" style="text-align: justify;">
+      With a focus on freshness and quality, we ensure that every item is made with the best ingredients and delivered with care. Join us in celebrating the joy of good food!
+    </p>
+  </div>
+</div>  
+<br><br><br><br>
+{% endblock main-content %}

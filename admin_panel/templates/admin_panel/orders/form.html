@@ -1,0 +1,629 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}{% if order %}Edit Order{% else %}Create Order{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">{% if order %}Edit Order #{{ order.id }}{% else %}Create New Order{% endif %}</h1>
+        <a href="{% url 'admin_panel:order_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to List</a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Order Information</h6>
+        </div>
+        <div class="card-body">
+            <form method="post" id="orderForm">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger">
+                    {% for error in form.non_field_errors %}
+                    {{ error }}
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <div class="row mb-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Customer Information</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.customer.id_for_label }}">Customer</label>
+                            {{ form.customer }}
+                            {% if form.customer.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.customer.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Select an existing customer or <a href="{% url 'admin_panel:customer_create' %}?next={{ request.path }}" target="_blank">create a new one</a>.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-4 mt-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Order Items</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="table-responsive">
+                            <table class="table" id="orderItemsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Total</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {{ formset.management_form }}
+                                    {% for item_form in formset %}
+                                    <tr class="item-row">
+                                        <td>
+                                            {{ item_form.id }}
+                                            <div class="form-group mb-0">
+                                                {{ item_form.product }}
+                                                {% if item_form.product.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in item_form.product.errors %}
+                                                    {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-group mb-0">
+                                                {{ item_form.price }}
+                                                {% if item_form.price.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in item_form.price.errors %}
+                                                    {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-group mb-0">
+                                                {{ item_form.quantity }}
+                                                {% if item_form.quantity.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in item_form.quantity.errors %}
+                                                    {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="item-total">৳0.00</span>
+                                        </td>
+                                        <td>
+                                            {% if item_form.instance.pk %}
+                                            {{ item_form.DELETE }}
+                                            <label for="{{ item_form.DELETE.id_for_label }}" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></label>
+                                            {% else %}
+                                            <button type="button" class="btn btn-sm btn-danger remove-item"><i class="fas fa-trash"></i></button>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="5">
+                                            <button type="button" id="addItem" class="btn btn-success btn-sm"><i class="fas fa-plus fa-sm"></i> Add Item</button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                                        <td><span id="subtotal">৳0.00</span></td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end"><strong>Discount:</strong></td>
+                                        <td>
+                                            <div class="form-group mb-0">
+                                                {{ form.discount_amount }}
+                                                {% if form.discount_amount.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in form.discount_amount.errors %}
+                                                    {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end"><strong>Shipping:</strong></td>
+                                        <td>
+                                            <div class="form-group mb-0">
+                                                {{ form.shipping_cost }}
+                                                {% if form.shipping_cost.errors %}
+                                                <div class="invalid-feedback d-block">
+                                                    {% for error in form.shipping_cost.errors %}
+                                                    {{ error }}
+                                                    {% endfor %}
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td></td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                        <td><strong><span id="total">৳0.00</span></strong></td>
+                                        <td></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-4 mt-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Shipping Information</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="useCustomerAddress" checked>
+                            <label class="form-check-label" for="useCustomerAddress">
+                                Use customer's default address
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="shippingAddressFields" style="display: none;">
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="{{ form.shipping_address.id_for_label }}">Street Address</label>
+                                {{ form.shipping_address }}
+                                {% if form.shipping_address.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.shipping_address.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="{{ form.shipping_city.id_for_label }}">City</label>
+                                {{ form.shipping_city }}
+                                {% if form.shipping_city.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.shipping_city.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="{{ form.shipping_state.id_for_label }}">State/Province</label>
+                                {{ form.shipping_state }}
+                                {% if form.shipping_state.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.shipping_state.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="{{ form.shipping_zip.id_for_label }}">ZIP/Postal Code</label>
+                                {{ form.shipping_zip }}
+                                {% if form.shipping_zip.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.shipping_zip.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.shipping_country.id_for_label }}">Country</label>
+                                {{ form.shipping_country }}
+                                {% if form.shipping_country.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.shipping_country.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.delivery_date.id_for_label }}">Delivery Date</label>
+                            {{ form.delivery_date }}
+                            {% if form.delivery_date.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.delivery_date.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.delivery_time.id_for_label }}">Delivery Time (Optional)</label>
+                            {{ form.delivery_time }}
+                            {% if form.delivery_time.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.delivery_time.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Example: Morning, Afternoon, Evening, etc.</small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label for="{{ form.delivery_instructions.id_for_label }}">Delivery Instructions (Optional)</label>
+                            {{ form.delivery_instructions }}
+                            {% if form.delivery_instructions.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.delivery_instructions.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-4 mt-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Payment Information</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_method.id_for_label }}">Payment Method</label>
+                            {{ form.payment_method }}
+                            {% if form.payment_method.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_method.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_status.id_for_label }}">Payment Status</label>
+                            {{ form.payment_status }}
+                            {% if form.payment_status.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_status.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.transaction_id.id_for_label }}">Transaction ID (Optional)</label>
+                            {{ form.transaction_id }}
+                            {% if form.transaction_id.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.transaction_id.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.payment_date.id_for_label }}">Payment Date (Optional)</label>
+                            {{ form.payment_date }}
+                            {% if form.payment_date.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_date.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <div class="form-group">
+                            <label for="{{ form.payment_notes.id_for_label }}">Payment Notes (Optional)</label>
+                            {{ form.payment_notes }}
+                            {% if form.payment_notes.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.payment_notes.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-4 mt-4">
+                    <div class="col-md-12">
+                        <h5 class="text-gray-800">Order Status</h5>
+                        <hr>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.status.id_for_label }}">Order Status</label>
+                            {{ form.status }}
+                            {% if form.status.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.status.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="{{ form.delivery_staff.id_for_label }}">Assign Delivery Staff (Optional)</label>
+                            {{ form.delivery_staff }}
+                            {% if form.delivery_staff.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.delivery_staff.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save fa-sm"></i> Save Order</button>
+                        <a href="{% url 'admin_panel:order_list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Initialize date pickers
+        const datePickers = document.querySelectorAll('input[type="date"]');
+        datePickers.forEach(function(picker) {
+            // Initialize date picker if needed
+        });
+        
+        // Handle "Use customer's default address" checkbox
+        const useCustomerAddressCheckbox = document.getElementById('useCustomerAddress');
+        const shippingAddressFields = document.getElementById('shippingAddressFields');
+        
+        useCustomerAddressCheckbox.addEventListener('change', function() {
+            if (this.checked) {
+                shippingAddressFields.style.display = 'none';
+            } else {
+                shippingAddressFields.style.display = 'block';
+            }
+        });
+        
+        // Handle customer selection change
+        const customerSelect = document.getElementById('{{ form.customer.id_for_label }}');
+        customerSelect.addEventListener('change', function() {
+            if (useCustomerAddressCheckbox.checked) {
+                // Here you would typically fetch customer address via AJAX
+                // and populate the shipping fields
+            }
+        });
+        
+        // Handle product selection change to update price
+        const updateItemPrice = function(productSelect) {
+            const row = productSelect.closest('.item-row');
+            const priceInput = row.querySelector('input[name$="-price"]');
+            const productId = productSelect.value;
+            
+            if (productId) {
+                // Here you would typically fetch product price via AJAX
+                // For now, we'll just use a placeholder
+                // priceInput.value = '0.00';
+            }
+        };
+        
+        document.querySelectorAll('select[name$="-product"]').forEach(function(select) {
+            select.addEventListener('change', function() {
+                updateItemPrice(this);
+                updateTotals();
+            });
+        });
+        
+        // Handle quantity change to update totals
+        document.querySelectorAll('input[name$="-quantity"]').forEach(function(input) {
+            input.addEventListener('change', function() {
+                updateTotals();
+            });
+        });
+        
+        // Handle price change to update totals
+        document.querySelectorAll('input[name$="-price"]').forEach(function(input) {
+            input.addEventListener('change', function() {
+                updateTotals();
+            });
+        });
+        
+        // Handle discount and shipping cost changes
+        document.getElementById('{{ form.discount_amount.id_for_label }}').addEventListener('change', updateTotals);
+        document.getElementById('{{ form.shipping_cost.id_for_label }}').addEventListener('change', updateTotals);
+        
+        // Add new item row
+        const addItemButton = document.getElementById('addItem');
+        const itemsTable = document.getElementById('orderItemsTable').querySelector('tbody');
+        const emptyRow = itemsTable.querySelector('.item-row');
+        
+        addItemButton.addEventListener('click', function() {
+            const newRow = emptyRow.cloneNode(true);
+            const inputs = newRow.querySelectorAll('input, select');
+            
+            // Update form indices
+            const totalForms = document.querySelector('input[name="{{ formset.management_form.TOTAL_FORMS.html_name }}"]');
+            const currentIndex = parseInt(totalForms.value);
+            
+            inputs.forEach(function(input) {
+                const name = input.getAttribute('name');
+                if (name) {
+                    input.setAttribute('name', name.replace(/\d+/, currentIndex));
+                    input.setAttribute('id', input.getAttribute('id').replace(/\d+/, currentIndex));
+                }
+                if (input.tagName === 'SELECT') {
+                    input.selectedIndex = 0;
+                } else {
+                    input.value = '';
+                }
+            });
+            
+            // Add event listeners to new inputs
+            newRow.querySelector('select[name$="-product"]').addEventListener('change', function() {
+                updateItemPrice(this);
+                updateTotals();
+            });
+            
+            newRow.querySelector('input[name$="-quantity"]').addEventListener('change', updateTotals);
+            newRow.querySelector('input[name$="-price"]').addEventListener('change', updateTotals);
+            
+            // Add remove button functionality
+            const removeButton = newRow.querySelector('.remove-item');
+            removeButton.addEventListener('click', function() {
+                newRow.remove();
+                updateTotals();
+                updateFormIndices();
+            });
+            
+            itemsTable.appendChild(newRow);
+            totalForms.value = currentIndex + 1;
+            updateTotals();
+        });
+        
+        // Remove item row
+        document.querySelectorAll('.remove-item').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const row = this.closest('.item-row');
+                row.remove();
+                updateTotals();
+                updateFormIndices();
+            });
+        });
+        
+        // Update form indices after removal
+        function updateFormIndices() {
+            const rows = itemsTable.querySelectorAll('.item-row');
+            const totalForms = document.querySelector('input[name="{{ formset.management_form.TOTAL_FORMS.html_name }}"]');
+            
+            rows.forEach(function(row, index) {
+                const inputs = row.querySelectorAll('input, select');
+                inputs.forEach(function(input) {
+                    const name = input.getAttribute('name');
+                    if (name) {
+                        input.setAttribute('name', name.replace(/\d+/, index));
+                        input.setAttribute('id', input.getAttribute('id').replace(/\d+/, index));
+                    }
+                });
+            });
+            
+            totalForms.value = rows.length;
+        }
+        
+        // Calculate totals
+        function updateTotals() {
+            let subtotal = 0;
+            const rows = itemsTable.querySelectorAll('.item-row');
+            
+            rows.forEach(function(row) {
+                const priceInput = row.querySelector('input[name$="-price"]');
+                const quantityInput = row.querySelector('input[name$="-quantity"]');
+                const totalSpan = row.querySelector('.item-total');
+                
+                const price = parseFloat(priceInput.value) || 0;
+                const quantity = parseInt(quantityInput.value) || 0;
+                const total = price * quantity;
+                
+                totalSpan.textContent = '৳' + total.toFixed(2);
+                subtotal += total;
+            });
+            
+            const discountInput = document.getElementById('{{ form.discount_amount.id_for_label }}');
+            const shippingInput = document.getElementById('{{ form.shipping_cost.id_for_label }}');
+            
+            const discount = parseFloat(discountInput.value) || 0;
+            const shipping = parseFloat(shippingInput.value) || 0;
+            
+            const total = subtotal - discount + shipping;
+            
+            document.getElementById('subtotal').textContent = '৳' + subtotal.toFixed(2);
+            document.getElementById('total').textContent = '৳' + total.toFixed(2);
+        }
+        
+        // Initialize totals on page load
+        updateTotals();
+    });
+</script>
+{% endblock %}

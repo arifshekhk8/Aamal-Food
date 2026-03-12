@@ -1,0 +1,79 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Delete Payment{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Delete Payment</h1>
+        <a href="{% url 'admin_panel:payment_detail' payment.id %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to Payment</a>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Confirm Deletion</h6>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-danger">
+                <h5><i class="fas fa-exclamation-triangle"></i> Warning!</h5>
+                <p>You are about to delete payment #{{ payment.id }} for ৳{{ payment.amount }}. This action cannot be undone.</p>
+                <p>If this payment is associated with an order, the order's payment status may be affected.</p>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h5>Payment Details</h5>
+                    <table class="table table-bordered">
+                        <tr>
+                            <th>Payment ID</th>
+                            <td>{{ payment.id }}</td>
+                        </tr>
+                        <tr>
+                            <th>Amount</th>
+                            <td>৳{{ payment.amount }}</td>
+                        </tr>
+                        <tr>
+                            <th>Payment Method</th>
+                            <td>{{ payment.payment_method }}</td>
+                        </tr>
+                        <tr>
+                            <th>Status</th>
+                            <td>
+                                {% if payment.payment_status == 'completed' %}
+                                <span class="badge badge-success">Completed</span>
+                                {% elif payment.payment_status == 'pending' %}
+                                <span class="badge badge-warning">Pending</span>
+                                {% elif payment.payment_status == 'failed' %}
+                                <span class="badge badge-danger">Failed</span>
+                                {% elif payment.payment_status == 'refunded' %}
+                                <span class="badge badge-info">Refunded</span>
+                                {% else %}
+                                <span class="badge badge-secondary">{{ payment.payment_status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Date</th>
+                            <td>{{ payment.created_at }}</td>
+                        </tr>
+                        {% if order %}
+                        <tr>
+                            <th>Order</th>
+                            <td><a href="{% url 'admin_panel:order_detail' order.id %}">Order #{{ order.id }}</a></td>
+                        </tr>
+                        {% endif %}
+                    </table>
+                </div>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash fa-sm"></i> Delete Payment</button>
+                    <a href="{% url 'admin_panel:payment_detail' payment.id %}" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}{% if form.instance.id %}Update{% else %}Add{% endif %} Staff Member - Admin Panel{% endblock %}
+
+{% block page_title %}{% if form.instance.id %}Update{% else %}Add{% endif %} Staff Member{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">{% if form.instance.id %}Update{% else %}Add{% endif %} Staff Member</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <!-- Personal Information -->
+                        <div class="col-md-6">
+                            <h5 class="mb-3">Personal Information</h5>
+                            
+                            <!-- Name -->
+                            <div class="mb-3">
+                                <label for="id_name" class="form-label">Full Name</label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                <div class="text-danger">
+                                    {{ form.name.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Employee ID -->
+                            <div class="mb-3">
+                                <label for="id_employee_id" class="form-label">Employee ID</label>
+                                {{ form.employee_id }}
+                                {% if form.employee_id.errors %}
+                                <div class="text-danger">
+                                    {{ form.employee_id.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Email -->
+                            <div class="mb-3">
+                                <label for="id_email" class="form-label">Email</label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                <div class="text-danger">
+                                    {{ form.email.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Phone -->
+                            <div class="mb-3">
+                                <label for="id_phone" class="form-label">Phone</label>
+                                {{ form.phone }}
+                                {% if form.phone.errors %}
+                                <div class="text-danger">
+                                    {{ form.phone.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Address -->
+                            <div class="mb-3">
+                                <label for="id_address" class="form-label">Address</label>
+                                {{ form.address }}
+                                {% if form.address.errors %}
+                                <div class="text-danger">
+                                    {{ form.address.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Photo -->
+                            <div class="mb-3">
+                                <label for="id_photo" class="form-label">Photo</label>
+                                {% if form.instance.photo %}
+                                <div class="mb-2">
+                                    <img src="{{ form.instance.photo.url }}" alt="Staff Photo" class="img-thumbnail" style="max-width: 100px;">
+                                </div>
+                                {% endif %}
+                                {{ form.photo }}
+                                {% if form.photo.errors %}
+                                <div class="text-danger">
+                                    {{ form.photo.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Employment Information -->
+                        <div class="col-md-6">
+                            <h5 class="mb-3">Employment Information</h5>
+                            
+                            <!-- Role -->
+                            <div class="mb-3">
+                                <label for="id_role" class="form-label">Role</label>
+                                {{ form.role }}
+                                {% if form.role.errors %}
+                                <div class="text-danger">
+                                    {{ form.role.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Join Date -->
+                            <div class="mb-3">
+                                <label for="id_join_date" class="form-label">Join Date</label>
+                                {{ form.join_date }}
+                                {% if form.join_date.errors %}
+                                <div class="text-danger">
+                                    {{ form.join_date.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Salary -->
+                            <div class="mb-3">
+                                <label for="id_salary" class="form-label">Monthly Salary (৳)</label>
+                                {{ form.salary }}
+                                {% if form.salary.errors %}
+                                <div class="text-danger">
+                                    {{ form.salary.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Payment Date -->
+                            <div class="mb-3">
+                                <label for="id_payment_date" class="form-label">Payment Date (day of month)</label>
+                                {{ form.payment_date }}
+                                <div class="form-text">Day of month when salary is paid</div>
+                                {% if form.payment_date.errors %}
+                                <div class="text-danger">
+                                    {{ form.payment_date.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Active Status -->
+                            <div class="mb-3 form-check">
+                                {{ form.is_active }}
+                                <label class="form-check-label" for="id_is_active">Active</label>
+                                {% if form.is_active.errors %}
+                                <div class="text-danger">
+                                    {{ form.is_active.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Notes -->
+                            <div class="mb-3">
+                                <label for="id_notes" class="form-label">Notes</label>
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                <div class="text-danger">
+                                    {{ form.notes.errors }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-3">
+                        <a href="{% url 'admin_panel:staff_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> {% if form.instance.id %}Update{% else %}Save{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize date picker for join date
+    $(function() {
+        $('#id_join_date').attr('type', 'date');
+    });
+</script>
+{% endblock %}

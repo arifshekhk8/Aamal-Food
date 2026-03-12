@@ -1,0 +1,135 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %}Cart{% endblock title %}
+{% block main-content %}
+<div class="container my-5">
+    <div class="row">
+        {% if cart %}
+        <h2 class="text-center fw-bold mb-5">🛒 Your Shopping Cart</h2>
+        
+        <!-- Cart Items -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    {% for item in cart %}
+                    <div class="cart-row row align-items-center mb-4" id="cart-row-{{ item.product.id }}">
+                        <!-- Product Image -->
+                        <div class="col-md-3 text-center">
+                            <img src="{{ item.product.product_image.url }}" class="img-fluid rounded shadow-sm" style="height: 150px; object-fit: contain;" alt="{{ item.product.title }}">
+                        </div>
+                        <!-- Product Info -->
+                        <div class="col-md-9">
+                            <h5 class="fw-bold">{{ item.product.title }}</h5>
+                            <p class="mb-2 text-muted small">{{ item.product.description }}</p>
+                            
+                            <!-- Quantity Control -->
+                            <div class="my-3 d-flex align-items-center gap-2">
+                                <label class="me-2">Quantity:</label>
+                                <a class="minus-cart btn btn-outline-secondary btn-sm" pid="{{ item.product.id }}"><i class="fas fa-minus"></i></a>
+                                <span id="quantity" class="px-3 fw-bold">{{ item.quantity }}</span>
+                                <a class="plus-cart btn btn-outline-secondary btn-sm" pid="{{ item.product.id }}"><i class="fas fa-plus"></i></a>
+                            </div>
+                            
+                            <!-- Price & Remove -->
+                            <div class="d-flex justify-content-between align-items-center">
+                                <p class="mb-0 text-danger fw-bold">Tk. {{ item.product.discounted_price }}৳</p>
+                                <a class="remove-cart btn btn-sm btn-outline-danger" pid="{{ item.product.id }}">
+                                    <i class="fas fa-trash-alt"></i> Remove
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Summary -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <h4 class="fw-bold mb-3">Order Summary</h4>
+                    <ul class="list-group list-group-flush mb-3">
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>Subtotal</span>
+                            <strong id="amount">{{ amount }}৳</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>Shipping</span>
+                            <strong>40৳</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>Total (incl. GST)</span>
+                            <strong id="totalamount">{{ totalamount }}৳</strong>
+                        </li>
+                    </ul>
+                    <div class="d-grid">
+                        <a href="{% url 'checkout' %}" class="btn btn-primary btn-lg">Proceed to Checkout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Empty Cart -->
+        <div class="col-12 text-center">
+            <h2 class="fw-bold mb-4">🛒 Your Cart is Empty</h2>
+            <a href="{% url 'home' %}" class="btn btn-outline-primary btn-lg">Continue Shopping</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function updateCartUI(amount, totalamount) {
+        const amountElem = document.getElementById('amount');
+        const totalElem = document.getElementById('totalamount');
+        if (amountElem) amountElem.textContent = amount + '৳';
+        if (totalElem) totalElem.textContent = totalamount + '৳';
+    }
+
+    function showEmptyCartMessage() {
+        // Remove cart items and summary
+        const cartItemsCol = document.querySelector('.col-lg-8');
+        const summaryCol = document.querySelector('.col-lg-4');
+        if (cartItemsCol) cartItemsCol.remove();
+        if (summaryCol) summaryCol.remove();
+        // Insert empty cart message
+        const row = document.querySelector('.row');
+        if (row) {
+            row.innerHTML = `
+                <div class="col-12 text-center">
+                    <h2 class="fw-bold mb-4">🛒 Your Cart is Empty</h2>
+                    <a href="{% url 'home' %}" class="btn btn-outline-primary btn-lg">Continue Shopping</a>
+                </div>
+            `;
+        }
+    }
+
+    document.querySelectorAll('.remove-cart').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const pid = this.getAttribute('pid');
+            fetch(`/removecart/?prod_id=${pid}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Remove the cart row for this product
+                    const row = document.getElementById(`cart-row-${pid}`);
+                    if (row) {
+                        row.nextElementSibling && row.nextElementSibling.tagName === 'HR' ? row.nextElementSibling.remove() : null;
+                        row.remove();
+                    }
+                    // Update amount and totalamount
+                    if ('amount' in data && 'totalamount' in data) {
+                        updateCartUI(data.amount, data.totalamount);
+                        // If cart is now empty, show empty cart message
+                        if (parseInt(data.amount) === 0) {
+                            showEmptyCartMessage();
+                        }
+                    }
+                });
+        });
+    });
+});
+</script>
+{% endblock main-content %}

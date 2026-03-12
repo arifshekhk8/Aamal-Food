@@ -1,0 +1,146 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Process Refund{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Process Refund</h1>
+        <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary"><i class="fas fa-arrow-left fa-sm"></i> Back to Payments</a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Payment Information</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p><strong>Payment ID:</strong> {{ payment.id }}</p>
+                            <p><strong>Amount:</strong> ৳{{ payment.amount }}</p>
+                            <p><strong>Payment Method:</strong> {{ payment.get_payment_method_display }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Date:</strong> {{ payment.created_at|date:"F d, Y" }}</p>
+                            <p><strong>Status:</strong> 
+                                {% if payment.payment_status == 'completed' %}
+                                <span class="badge badge-success">Completed</span>
+                                {% elif payment.payment_status == 'pending' %}
+                                <span class="badge badge-warning">Pending</span>
+                                {% elif payment.payment_status == 'failed' %}
+                                <span class="badge badge-danger">Failed</span>
+                                {% elif payment.payment_status == 'refunded' %}
+                                <span class="badge badge-info">Refunded</span>
+                                {% endif %}
+                            </p>
+                            {% if payment.transaction_id %}
+                            <p><strong>Transaction ID:</strong> {{ payment.transaction_id }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if payment.payment_status == 'refunded' %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> This payment has already been refunded.
+                    </div>
+                    {% else %}
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                            {{ error }}
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="form-group row">
+                            <label for="id_refund_amount" class="col-sm-3 col-form-label">Refund Amount:</label>
+                            <div class="col-sm-9">
+                                {{ form.refund_amount }}
+                                {% if form.refund_amount.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.refund_amount.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Maximum amount: ৳{{ payment.amount }}</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_refund_reason" class="col-sm-3 col-form-label">Reason for Refund:</label>
+                            <div class="col-sm-9">
+                                {{ form.refund_reason }}
+                                {% if form.refund_reason.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.refund_reason.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_refund_method" class="col-sm-3 col-form-label">Refund Method:</label>
+                            <div class="col-sm-9">
+                                {{ form.refund_method }}
+                                {% if form.refund_method.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.refund_method.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">How will the refund be processed?</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_refund_transaction_id" class="col-sm-3 col-form-label">Refund Transaction ID:</label>
+                            <div class="col-sm-9">
+                                {{ form.refund_transaction_id }}
+                                {% if form.refund_transaction_id.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.refund_transaction_id.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Reference number or ID from payment provider (if available)</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <label for="id_notes" class="col-sm-3 col-form-label">Additional Notes:</label>
+                            <div class="col-sm-9">
+                                {{ form.notes }}
+                                {% if form.notes.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.notes.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group row">
+                            <div class="col-sm-9 offset-sm-3">
+                                <button type="submit" class="btn btn-primary">Process Refund</button>
+                                <a href="{% url 'admin_panel:payment_list' %}" class="btn btn-secondary">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

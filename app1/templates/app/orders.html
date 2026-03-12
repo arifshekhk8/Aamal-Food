@@ -1,0 +1,135 @@
+{% extends 'app/base.html' %}
+{% load static %}
+{% block title %} Buy Now{% endblock title %}
+{% block main-content %}
+<div class="container my-5">
+  <div class="row">
+    <h3 class="mb-4">Welcome <span class="text-capitalize">{{ request.user }}</span></h3>
+
+    <!-- Sidebar -->
+    <div class="col-md-3 col-lg-2 border-end">
+      <ul class="list-unstyled">
+        <li class="d-grid mb-3">
+          <a href="{% url 'orders' %}" class="btn btn-primary w-100">Orders</a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Orders Section -->
+    <div class="col-md-9 col-lg-10">
+      {% for order in order_placed %}
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+          <div>
+            <h5 class="mb-0">Order #{{ order.id }}</h5>
+            <small>Placed on: {{ order.created_at|date:"F d, Y" }}</small>
+          </div>
+          <div>
+            <span class="badge bg-{% if order.status == 'delivered' %}success{% elif order.status == 'canceled' %}danger{% elif order.status == 'confirmed' %}info{% else %}warning{% endif %} p-2">
+              {{ order.status|title }}
+            </span>
+          </div>
+        </div>
+        
+        <div class="card-body">
+          <!-- Order Items -->
+          <h6 class="fw-bold mb-3">Order Items:</h6>
+          {% for item in order.get_order_items %}
+          <div class="row mb-3 border-bottom pb-3">
+            <div class="col-md-2 text-center">
+              <img src="{{ item.product.product_image.url }}" class="img-fluid rounded" alt="{{ item.product.title }}" style="max-height: 80px; object-fit: contain;" />
+            </div>
+            <div class="col-md-7">
+              <h6 class="mb-1">{{ item.product.title }}</h6>
+              <p class="mb-0 small">Quantity: {{ item.quantity }} × ৳{{ item.price }}</p>
+            </div>
+            <div class="col-md-3 text-end">
+              <p class="fw-bold mb-0">৳{{ item.price|floatformat:2 }}</p>
+            </div>
+          </div>
+          {% endfor %}
+          
+          <!-- Order Summary -->
+          <div class="row mt-4">
+            <div class="col-md-6">
+              <h6 class="fw-bold mb-2">Shipping Address:</h6>
+              <p class="mb-0">{{ order.shipping_address }}</p>
+              <p class="mb-0">{{ order.shipping_city }}, {{ order.shipping_division }}, {{ order.shipping_zipcode }}</p>
+              
+              {% if order.notes %}
+              <h6 class="fw-bold mb-2 mt-3">Order Notes:</h6>
+              <p class="mb-0">{{ order.notes }}</p>
+              {% endif %}
+            </div>
+            
+            <div class="col-md-6">
+              <div class="card bg-light">
+                <div class="card-body">
+                  <h6 class="fw-bold mb-3">Payment Information:</h6>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Payment Method:</span>
+                    <span class="fw-bold">{% if order.payments.first.payment_method == 'online' %}Online Payment{% else %}Cash on Delivery{% endif %}</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Payment Status:</span>
+                    <span class="fw-bold {% if order.payment_status == 'verified' %}text-success{% elif order.payment_status == 'failed' %}text-danger{% else %}text-warning{% endif %}">
+                      {{ order.payment_status|title }}
+                    </span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Subtotal:</span>
+                    <span>৳{{ order.total_amount|floatformat:2 }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Shipping:</span>
+                    <span>৳40.00</span>
+                  </div>
+                  <hr>
+                  <div class="d-flex justify-content-between">
+                    <span class="fw-bold">Total:</span>
+                    <span class="fw-bold">৳{{ order.total_amount|floatformat:2 }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Order Progress -->
+          <div class="mt-4">
+            <h6 class="fw-bold mb-2">Order Status:</h6>
+            <div class="progress" style="height: 25px;">
+              {% if order.status == 'pending' %}
+              <div class="progress-bar bg-secondary" role="progressbar" style="width: 25%" aria-valuenow="25"
+                aria-valuemin="0" aria-valuemax="100">Pending</div>
+              {% elif order.status == 'confirmed' %}
+              <div class="progress-bar bg-info" role="progressbar" style="width: 50%" aria-valuenow="50"
+                aria-valuemin="0" aria-valuemax="100">Confirmed</div>
+              {% elif order.status == 'shipped' %}
+              <div class="progress-bar bg-warning" role="progressbar" style="width: 75%" aria-valuenow="75"
+                aria-valuemin="0" aria-valuemax="100">Shipped</div>
+              {% elif order.status == 'delivered' %}
+              <div class="progress-bar bg-success" role="progressbar" style="width: 100%" aria-valuenow="100"
+                aria-valuemin="0" aria-valuemax="100">Delivered</div>
+              {% elif order.status == 'canceled' %}
+              <div class="progress-bar bg-danger" role="progressbar" style="width: 100%" aria-valuenow="100"
+                aria-valuemin="0" aria-valuemax="100">Canceled</div>
+              {% else %}
+              <div class="progress-bar bg-light text-dark" role="progressbar" style="width: 10%" aria-valuenow="10"
+                aria-valuemin="0" aria-valuemax="100">{{ order.status|title }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-5">
+        <i class="fas fa-shopping-bag fa-4x mb-3 text-muted"></i>
+        <h5>You have no orders yet</h5>
+        <p class="text-muted">Your order history will appear here once you place an order.</p>
+        <a href="{% url 'home' %}" class="btn btn-primary mt-3">Continue Shopping</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock main-content %}

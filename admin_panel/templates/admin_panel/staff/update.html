@@ -1,0 +1,133 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Update Staff - Admin Panel{% endblock %}
+
+{% block page_title %}Update Staff Member{% endblock %}
+
+{% block content %}
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Edit Staff Information</h6>
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" value="{{ staff.name }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="employee_id" class="form-label">Employee ID</label>
+                        <input type="text" class="form-control" id="employee_id" name="employee_id" value="{{ staff.employee_id }}">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
+                        <select class="form-select" id="role" name="role" required>
+                            {% for role in roles %}
+                            <option value="{{ role.0 }}" {% if staff.role == role.0 %}selected{% endif %}>{{ role.1 }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="salary" class="form-label">Monthly Salary (৳) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="salary" name="salary" step="0.01" value="{{ staff.salary }}" required>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" name="email" value="{{ staff.email }}">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="phone" class="form-label">Phone Number</label>
+                        <input type="tel" class="form-control" id="phone" name="phone" value="{{ staff.phone }}">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="contact" class="form-label">Emergency Contact <span class="text-danger">*</span></label>
+                        <input type="tel" class="form-control" id="contact" name="contact" value="{{ staff.contact }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="payment_date" class="form-label">Salary Payment Date</label>
+                        <input type="number" class="form-control" id="payment_date" name="payment_date" min="1" max="31" value="{{ staff.payment_date }}">
+                        <small class="text-muted">Day of month when salary is paid</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="address" class="form-label">Address <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="address" name="address" rows="3" required>{{ staff.address }}</textarea>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" value="{{ staff.user.username }}" disabled>
+                        <small class="text-muted">Username cannot be changed</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="password" class="form-label">New Password</label>
+                        <input type="password" class="form-control" id="password" name="password">
+                        <small class="text-muted">Leave blank to keep current password</small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <label for="photo" class="form-label">Profile Photo</label>
+                {% if staff.photo %}
+                <div class="mb-2">
+                    <img src="{{ staff.photo.url }}" alt="{{ staff.name }}" class="img-thumbnail" style="max-height: 100px;">
+                </div>
+                {% endif %}
+                <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                <small class="text-muted">Upload a new photo to replace the current one</small>
+            </div>
+            
+            <div class="mb-3">
+                <label for="notes" class="form-label">Notes</label>
+                <textarea class="form-control" id="notes" name="notes" rows="3">{{ staff.notes }}</textarea>
+            </div>
+            
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="is_active" name="is_active" {% if staff.is_active %}checked{% endif %}>
+                <label class="form-check-label" for="is_active">
+                    Active
+                </label>
+            </div>
+            
+            <div class="d-flex justify-content-between">
+                <a href="{% url 'admin_panel:staff_detail' staff.id %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Update Staff</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
