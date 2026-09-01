@@ -267,6 +267,7 @@ decorator (`admin_panel/decorators.py`), applied to every admin view.
   offers its own test card/bKash/Nagad options.
 - The `Staff.phone`/`Staff.contact` fields are duplicates of each other
   (legacy from an earlier version of the model) — either can be used.
-- Some seed/test data in the database has literal `"None"` strings instead
-  of empty values for a couple of optional fields (e.g. one staff member's
-  email) — that's leftover test data, not a code bug.
+- `db.sqlite3` in the repo is a fresh demo database (product catalog + one
+  demo admin + one demo customer — see the README's Demo Accounts section).
+  There's no order/inventory/staff history yet; that builds up as the team
+  uses the site.

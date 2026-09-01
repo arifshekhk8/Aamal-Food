@@ -15,7 +15,9 @@ venv/
 env/
 
 # Django
-db.sqlite3
+# db.sqlite3 is intentionally tracked — it's a fresh demo database (product
+# catalog + one demo admin + one demo customer, see README) so the team can
+# clone and run the project immediately. See DOCUMENTATION.md for details.
 db.sqlite3-journal
 *.log
 

@@ -6,6 +6,7 @@ A full-featured e-commerce web application for **Amal Foods**, a Bangladeshi bak
 
 ## Table of Contents
 
+- [Demo Accounts](#demo-accounts)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
@@ -15,6 +16,27 @@ A full-featured e-commerce web application for **Amal Foods**, a Bangladeshi bak
 - [Admin Panel Access](#admin-panel-access)
 - [Payment Configuration](#payment-configuration)
 - [Environment Variables](#environment-variables)
+
+> For a feature-by-feature explanation of the code (which file/function
+> implements what), see **[DOCUMENTATION.md](DOCUMENTATION.md)**.
+
+---
+
+## Demo Accounts
+
+`db.sqlite3` in this repo is a **fresh demo database** — it has the full
+product catalog (34 products) but no real user data, just two demo accounts
+so the team can log in immediately without creating anything:
+
+| Role | Username | Password | Login URL |
+|---|---|---|---|
+| Admin (superuser) | `admin` | `AamalAdmin@2026` | `/admin_panel/login/` |
+| Customer | `customer` | `AamalCustomer@2026` | `/accounts/login/` |
+
+These are demo credentials for coursework only — **do not reuse them for
+anything real.** Everyone on the team is free to create their own additional
+accounts (regular signup for customers, or via **Staff Management** /
+`createsuperuser` for admin access) instead of sharing these two.
 
 ---
 
@@ -56,8 +78,10 @@ A full-featured e-commerce web application for **Amal Foods**, a Bangladeshi bak
 ## Project Structure
 
 ```
-amal_foods_03/
+Aamal-Food/
 ├── manage.py              # Django management entry point
+├── requirements.txt       # Python dependencies
+├── DOCUMENTATION.md       # Feature-by-feature code walkthrough
 ├── ec/                    # Django project settings
 │   ├── settings.py
 │   ├── urls.py
@@ -69,6 +93,7 @@ amal_foods_03/
 │   ├── views.py           # Customer views
 │   ├── api_views.py       # AJAX/API endpoints
 │   ├── stripe_utils.py    # Stripe payment helpers
+│   ├── context_processors.py  # Header category dropdown
 │   ├── templates/app/     # Customer HTML templates
 │   └── static/app/        # CSS, JS, images
 ├── admin_panel/           # Admin dashboard app
@@ -77,10 +102,11 @@ amal_foods_03/
 │   ├── auth.py            # Custom admin authentication backend
 │   ├── decorators.py      # @admin_required decorator
 │   ├── forms.py           # Admin forms
+│   ├── static/admin_panel/    # Admin panel's own CSS
 │   └── templates/admin_panel/
 ├── media/                 # Uploaded files (product images, receipts, staff photos)
-├── db.sqlite3             # SQLite database
-└── myenv/                 # Python virtual environment
+├── db.sqlite3             # SQLite database (pre-seeded demo data — see above)
+└── venv/                  # Python virtual environment (not committed)
 ```
 
 ---
@@ -98,14 +124,14 @@ amal_foods_03/
 ### 1. Clone the Repository
 
 ```bash
-git clone <your-repo-url>
-cd amal_foods_03
+git clone https://github.com/arifshekhk8/Aamal-Food.git
+cd Aamal-Food
 ```
 
 ### 2. Create a Virtual Environment
 
 ```bash
-python3 -m venv myenv
+python3 -m venv venv
 ```
 
 ### 3. Activate the Virtual Environment
@@ -113,47 +139,45 @@ python3 -m venv myenv
 **macOS / Linux:**
 
 ```bash
-source myenv/bin/activate
+source venv/bin/activate
 ```
 
 **Windows:**
 
 ```bash
-myenv\Scripts\activate
+venv\Scripts\activate
 ```
 
 ### 4. Install Dependencies
 
 ```bash
-pip install django stripe sslcommerz-lib pillow requests
+pip install -r requirements.txt
 ```
 
 ### 5. Apply Database Migrations
 
+The repo already ships with `db.sqlite3` pre-seeded (see
+[Demo Accounts](#demo-accounts)), so this just applies any migrations that
+aren't reflected in it yet:
+
 ```bash
-python manage.py makemigrations
 python manage.py migrate
 ```
 
-### 6. Create a Superuser (Admin Account)
+### 6. (Optional) Create Your Own Admin Account
+
+You can just log in with the shared `admin` demo account (see
+[Demo Accounts](#demo-accounts)), or create your own:
 
 ```bash
 python manage.py createsuperuser
 ```
 
-You will be prompted to enter:
+### 7. (Optional) Payment Gateway Keys
 
-- **Username** — choose any username (e.g., `admin`)
-- **Email** — your email address
-- **Password** — choose a strong password
-
-> This superuser account is used to log into both the Django default admin and the custom Admin Panel.
-
-### 7. (Optional) Collect Static Files
-
-```bash
-python manage.py collectstatic
-```
+To test the Stripe/SSLCommerz checkout flows, create a `.env` file in the
+project root — see [Environment Variables](#environment-variables). Without
+it, checkout still works via Cash on Delivery.
 
 ---
 
@@ -173,7 +197,9 @@ The server will start at: **http://127.0.0.1:8000/**
 | ------------------------------------------ | --------------------------------- |
 | `http://127.0.0.1:8000/`                   | Customer-facing storefront (Home) |
 | `http://127.0.0.1:8000/admin_panel/login/` | Admin Panel login page            |
-| `http://127.0.0.1:8000/admin/`             | Django built-in admin interface   |
+
+> Note: Django's built-in admin site (`/admin/`) is intentionally not wired
+> up — `admin_panel/` is this project's only admin interface.
 
 ---
 
@@ -289,26 +315,21 @@ SSLCZ_STORE_PASS=your_store_pass
 
 ```bash
 # Activate virtual environment
-source myenv/bin/activate          # macOS/Linux
-myenv\Scripts\activate             # Windows
+source venv/bin/activate           # macOS/Linux
+venv\Scripts\activate              # Windows
 
 # Install dependencies
-pip install django stripe sslcommerz-lib pillow requests
+pip install -r requirements.txt
 
-# Run migrations
-python manage.py makemigrations
+# Run migrations (db.sqlite3 already ships pre-seeded, see Demo Accounts)
 python manage.py migrate
-
-# Create superuser (admin account)
-python manage.py createsuperuser
 
 # Start development server
 python manage.py runserver
 
 # Open in browser
-# Customer site:  http://127.0.0.1:8000/
-# Admin panel:    http://127.0.0.1:8000/admin_panel/login/
-# Django admin:   http://127.0.0.1:8000/admin/
+# Customer site:  http://127.0.0.1:8000/  (login: customer / AamalCustomer@2026)
+# Admin panel:    http://127.0.0.1:8000/admin_panel/login/  (login: admin / AamalAdmin@2026)
 ```
 
 For any questions or support, please contact the development team.
