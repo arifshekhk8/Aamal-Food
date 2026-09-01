@@ -4,22 +4,39 @@
 
 {% block main-content %}
 <div class="container my-5">
-    <div class="row align-items-center">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'category' product.category %}" class="text-decoration-none">{{ product.get_category_display }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ product.title }}</li>
+      </ol>
+    </nav>
+
+    <div class="row align-items-center g-5">
         <!-- Product Image -->
         <div class="col-lg-5 mb-4">
-            <div class="card shadow-sm border-0">
-                <img src="{{ product.product_image.url }}" class="card-img-top p-3" alt="{{ product.title }}" style="height: 400px; object-fit: contain;">
+            <div class="pd-image-wrap position-relative">
+                {% if product.selling_price > product.discounted_price %}
+                <span class="sale-badge">SALE</span>
+                {% endif %}
+                <img src="{{ product.product_image.url }}" class="w-100 p-4" alt="{{ product.title }}" style="height: 420px; object-fit: contain;">
             </div>
         </div>
 
         <!-- Product Details -->
         <div class="col-lg-7">
-            <h2 class="fw-bold mb-3" style="font-family: Georgia;">{{ product.title }}</h2>
-            <h4 class="text-danger fw-bold">Tk. {{ product.discounted_price }}৳</h4>
-            <p class="text-muted text-decoration-line-through fs-5">Tk. {{ product.selling_price }}৳</p>
+            <div class="eyebrow">{{ product.get_category_display }}</div>
+            <h2 class="fw-bold mb-3">{{ product.title }}</h2>
+            <div class="d-flex align-items-baseline gap-3 mb-2">
+                <span class="pd-price">৳{{ product.discounted_price }}</span>
+                {% if product.selling_price > product.discounted_price %}
+                <span class="pd-price-old">৳{{ product.selling_price }}</span>
+                {% endif %}
+            </div>
 
-            <h5 class="mt-4">Product Features</h5>
-            <ul class="fs-5" style="font-family: Rajdhani;">
+            <h5 class="mt-4 display-font">Product Features</h5>
+            <ul class="fs-6 pd-features">
                 <li>{{ product.description }}</li>
             </ul>
 

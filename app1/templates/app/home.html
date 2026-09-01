@@ -42,7 +42,7 @@
        style="background: transparent; color: #070000ff; left: 5%; right: auto;">
     <h2 class="fw-bold">Sweet Moments Delivered</h2>
     <p>Fast and fresh delivery right to your doorstep within 2-3 hours.</p>
-    <a href="{% url 'category' 'SW' %}" class="btn btn-success btn-lg mt-2">Explore Sweets</a>
+    <a href="{% url 'category' 'DS' %}" class="btn btn-success btn-lg mt-2">Explore Sweets</a>
   </div>
 </div>
   </div>
@@ -62,14 +62,35 @@
 <!-- Information Section -->
 {% block information %}
 <div class="container mt-5">
-  <div class="row bg-light text-center p-5 text-dark border-bottom shadow">
-    <h1>What Makes Us Different</h1>
-    <small class="fs-5">
-      At Aamal Bakery, we’re committed to delivering exceptional quality, unmatched freshness, and customer-first service.  
-      <br>🌟 Freshly baked goods every day  
-      <br>🚚 On-demand delivery within 2-3 hours  
-      <br>❤️ Custom cakes crafted with care  
-    </small>
+  <div class="why-band p-4 p-md-5">
+    <div class="text-center mb-4">
+      <div class="eyebrow">Why Aamal Foods</div>
+      <h2 class="section-title">What Makes Us Different</h2>
+      <p class="section-subtitle mb-0">Exceptional quality, unmatched freshness, and customer-first service — every single day.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4 reveal reveal-1">
+        <div class="why-card text-center">
+          <div class="why-icon"><i class="fa-solid fa-wheat-awn"></i></div>
+          <h5>Freshly Baked Daily</h5>
+          <p>Breads, cookies, and cakes baked fresh every morning — never frozen, never stale.</p>
+        </div>
+      </div>
+      <div class="col-md-4 reveal reveal-2">
+        <div class="why-card text-center">
+          <div class="why-icon"><i class="fa-solid fa-truck-fast"></i></div>
+          <h5>On-Demand Delivery</h5>
+          <p>Fast, reliable delivery to your doorstep within 2–3 hours across the city.</p>
+        </div>
+      </div>
+      <div class="col-md-4 reveal reveal-3">
+        <div class="why-card text-center">
+          <div class="why-icon"><i class="fa-solid fa-heart"></i></div>
+          <h5>Crafted with Care</h5>
+          <p>Custom celebration cakes and treats, handcrafted by our bakers for your moments.</p>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock information %}
@@ -77,9 +98,10 @@
 <!-- Categories Section -->
 {% block main-content %}
 <div class="container mt-5 text-center">
+  <div class="eyebrow">Explore the Bakery</div>
   <h2 class="section-title">Our Categories</h2>
   <p class="section-subtitle">
-    Skip the line and get your favorite desserts delivered to your doorstep.
+    Skip the line and get your favourite treats delivered to your doorstep.
   </p>
 
   <div class="categories-grid mt-4">
@@ -113,13 +135,57 @@
         <span class="category-label">DRY SWEETS</span>
       </a>
     </div>
+    {% if 'SW' in nav_category_codes %}
     <div class="category-item">
       <a href="{% url 'category' 'SW' %}">
         <img src="{% static 'app/images/category/Sweets-Category.png' %}" alt="Sweets" class="img-fluid rounded shadow">
         <span class="category-label">SWEETS</span>
       </a>
     </div>
+    {% endif %}
   </div>
 </div>
-<br><br>
+
+<!-- Featured Products Section -->
+<div class="container mt-5 pb-5">
+  <div class="text-center">
+    <div class="eyebrow">Fresh From The Oven</div>
+    <h2 class="section-title">Featured Treats</h2>
+    <p class="section-subtitle">Handpicked favourites our customers keep coming back for.</p>
+  </div>
+  <div class="row g-4">
+    {% for prod in featured_products %}
+    <div class="col-lg-3 col-md-4 col-sm-6">
+      <div class="card product-card h-100">
+        {% if prod.selling_price > prod.discounted_price %}
+        <span class="sale-badge">SALE</span>
+        {% endif %}
+        <a href="{% url 'product-detail' prod.id %}" class="text-decoration-none">
+          <img src="{{ prod.product_image.url }}" class="card-img-top" alt="{{ prod.title }}">
+        </a>
+        <div class="card-body text-center">
+          <a href="{% url 'product-detail' prod.id %}" class="text-decoration-none">
+            <h6 class="card-title">{{ prod.title }}</h6>
+          </a>
+          <p class="mb-3">
+            <span class="price">৳{{ prod.discounted_price }}</span>
+            {% if prod.selling_price > prod.discounted_price %}
+            <span class="price-old">৳{{ prod.selling_price }}</span>
+            {% endif %}
+          </p>
+          <form action="/add-to-cart" class="d-inline">
+            <input type="hidden" name="prod_id" value="{{ prod.id }}" />
+            <button type="submit" class="btn btn-primary btn-sm px-3">
+              <i class="fa fa-shopping-bag me-1"></i> Add to Cart
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="text-center mt-5">
+    <a href="{% url 'category' 'CC' %}" class="btn btn-outline-success btn-lg">Browse All Products</a>
+  </div>
+</div>
 {% endblock main-content %}

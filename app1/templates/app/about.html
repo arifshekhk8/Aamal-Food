@@ -2,28 +2,26 @@
 {% load static %}
 {% block title %}About | Aamal Foods{% endblock title %}
 
-
-<!-- Banner Slider carouselExampleDark-->
+<!-- Banner Slider -->
 {% block banner_slider %}
 <div id="carouselExampleDark" class="carousel carousel-dark slide" data-bs-ride="carousel">
   <div class="carousel-indicators">
     <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
-    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="1" aria-label="Slide 2"></button>    
+    <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="1" aria-label="Slide 2"></button>
   </div>
   <div class="carousel-inner">
     <div class="carousel-item active" data-bs-interval="5000">
-      <img src="{% static 'app/images/banner/b1.png'%}" class="d-block w-100" alt="banner image">
+      <img src="{% static 'app/images/banner/b1.png'%}" class="d-block w-100" alt="Aamal Foods storefront">
       <div class="carousel-caption d-none d-md-block">
-        <h5>First slide label</h5>
-        <p>Some representative placeholder content for the first slide.</p>
+        <h2 class="fw-bold">Baked With Passion</h2>
+        <p>Serving the finest breads, cakes, and sweets since day one.</p>
       </div>
     </div>
-   
-    <div class="carousel-item" data-bs-interval="2000">
-      <img src="{% static "app/images/banner/b3.png" %}" class="d-block w-100" alt="banner image">
+    <div class="carousel-item" data-bs-interval="4000">
+      <img src="{% static "app/images/banner/b3.png" %}" class="d-block w-100" alt="Freshly baked goods">
       <div class="carousel-caption d-none d-md-block">
-        <h5>Third slide label</h5>
-        <p>Some representative placeholder content for the third slide.</p>
+        <h2 class="fw-bold">Fresh, Every Single Day</h2>
+        <p>Quality ingredients and craftsmanship in every bite.</p>
       </div>
     </div>
   </div>
@@ -36,36 +34,50 @@
     <span class="visually-hidden">Next</span>
   </button>
 </div>
-{%endblock banner_slider%} 
-
+{% endblock banner_slider %}
 
 {% block main-content %}
-
-<!-- Tailwind CSS CDN for styling, added here since it's not in the base template -->
-<script src="https://cdn.tailwindcss.com"></script>
-<style>
-    /* Using Inter font as specified by the design guidelines */
-    body {
-        font-family: 'Inter', sans-serif;
-        background-color: #f7f7f7;
-        background-image: radial-gradient(#e5e5e5 1px, transparent 1px);
-        background-size: 10px 10px;
-    }
-</style>
-
-<div class="container mt-5">
-  <div class="bg-white p-8 md:p-12 rounded-3xl shadow-lg text-center">
-        <h2 class="text-2xl font-bold text-red-600 mb-6">
-                    About us
-        </h2>
-    <p class="fs-5 text-left mb-6" style="text-align: justify;">
-      At Aamal Foods, we are passionate about bringing the finest baked goods to your table. Our journey began with a simple mission: to create delicious, high-quality products that delight our customers. From freshly baked breads and pastries to custom cakes for every occasion, we take pride in our craftsmanship and commitment to excellence.
-    </p>
-    <br>
-    <p class="fs-5 text-left mb-6" style="text-align: justify;">
-      With a focus on freshness and quality, we ensure that every item is made with the best ingredients and delivered with care. Join us in celebrating the joy of good food!
-    </p>
+<div class="container my-5">
+  <div class="text-center mb-4">
+    <div class="eyebrow">Our Story</div>
+    <h2 class="section-title">About Aamal Foods</h2>
   </div>
-</div>  
-<br><br><br><br>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="auth-card">
+        <p class="fs-6 mb-4" style="text-align: justify; color:#4a3d31;">
+          At Aamal Foods, we are passionate about bringing the finest baked goods to your table. Our journey began with a simple mission: to create delicious, high-quality products that delight our customers. From freshly baked breads and pastries to custom cakes for every occasion, we take pride in our craftsmanship and commitment to excellence.
+        </p>
+        <p class="fs-6 mb-0" style="text-align: justify; color:#4a3d31;">
+          With a focus on freshness and quality, we ensure that every item is made with the best ingredients and delivered with care. Join us in celebrating the joy of good food!
+        </p>
+      </div>
+
+      <div class="row g-4 mt-2 text-center">
+        <div class="col-md-4">
+          <div class="why-card">
+            <div class="why-icon"><i class="fa-solid fa-award"></i></div>
+            <h5>Quality First</h5>
+            <p>Only the best ingredients make it into our kitchen.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="why-card">
+            <div class="why-icon"><i class="fa-solid fa-cake-candles"></i></div>
+            <h5>Made to Order</h5>
+            <p>Custom celebration cakes for your special moments.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="why-card">
+            <div class="why-icon"><i class="fa-solid fa-hand-holding-heart"></i></div>
+            <h5>Delivered With Care</h5>
+            <p>Fresh from our oven to your doorstep, every time.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock main-content %}
