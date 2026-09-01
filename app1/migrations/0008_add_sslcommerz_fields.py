@@ -9,25 +9,11 @@ class Migration(migrations.Migration):
         ('app1', '0007_wishlist'),
     ]
 
-    operations = [
-        migrations.AddField(
-            model_name='payment',
-            name='transaction_id',
-            field=models.CharField(max_length=100, default='TEMP'),
-        ),
-        migrations.AddField(
-            model_name='payment',
-            name='val_id',
-            field=models.CharField(max_length=100, blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name='payment',
-            name='status',
-            field=models.CharField(max_length=50, blank=True, null=True),
-        ),
-        migrations.AddField(
-            model_name='payment',
-            name='created_at',
-            field=models.DateTimeField(null=True, blank=True),
-        ),
-    ]
+    # NOTE: The fields this migration originally added (transaction_id, val_id,
+    # status, created_at) are already created on the Payment model in migration
+    # 0006_payment_orderplaced. Re-adding them here caused a
+    # "duplicate column name" OperationalError on fresh databases. The operations
+    # are intentionally left empty so the migration remains in the dependency
+    # chain without duplicating columns. Already-migrated databases are unaffected
+    # because applied migrations are never re-run.
+    operations = []

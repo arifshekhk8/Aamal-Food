@@ -5,7 +5,7 @@ from . import api_views
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib.auth import views as auth_view
-from .forms import LoginForm, MyPasswordResetForm, MyPasswordChangeForm, SetPasswordForm
+from .forms import LoginForm, MyPasswordResetForm, MyPasswordChangeForm, MySetPasswordForm
 
 urlpatterns = [
     path('', views.home, name='home' ),
@@ -52,7 +52,7 @@ urlpatterns = [
     path('password_reset/done/', auth_view.PasswordResetDoneView.as_view(template_name='app/password_reset_done.html'), name='password_reset_done'),
 
     path('password_reset_confirm/<uidb64>/<token>/', 
-         auth_view.PasswordResetConfirmView.as_view(template_name='app/password_reset_confirm.html', form_class=SetPasswordForm), 
+         auth_view.PasswordResetConfirmView.as_view(template_name='app/password_reset_confirm.html', form_class=MySetPasswordForm),
          name='password_reset_confirm'),
     
     path('password_reset_complete/', auth_view.PasswordResetCompleteView.as_view(template_name='app/password_reset_complete.html'), name='password_reset_complete'),
@@ -66,8 +66,7 @@ urlpatterns = [
     path('logout/', auth_view.LogoutView.as_view(next_page='login'), name='logout'),
 
 
-    # Payment URLs (SSLCOMMERZ)
-    path("payment/initiate/", views.initiate_payment, name="initiate_payment"),
+    # Payment gateway callbacks (Stripe + SSLCommerz both redirect here)
     path("payment/success/", views.payment_success, name="payment_success"),
     path("payment/fail/", views.payment_fail, name="payment_fail"),
     path("payment/cancel/", views.payment_cancel, name="payment_cancel"),
