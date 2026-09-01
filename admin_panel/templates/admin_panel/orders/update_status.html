@@ -1,0 +1,44 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Update Order Status | Aamal Foods Admin{% endblock %}
+{% block page_title %}Update Order Status{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'admin_panel:order_list' %}">Orders</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'admin_panel:order_detail' order.id %}">Order #{{ order.id }}</a></li>
+    <li class="breadcrumb-item active">Update Status</li>
+</ol>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Order #{{ order.id }} — {{ order.customer.name }}</div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Current status:</strong>
+                    <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'confirmed' or order.status == 'preparing' %}bg-primary{% elif order.status == 'out_for_delivery' %}bg-info{% elif order.status == 'canceled' %}bg-danger{% else %}bg-secondary{% endif %}">
+                        {{ order.get_status_display }}
+                    </span>
+                </p>
+                <p class="text-muted small mb-4">Placed on {{ order.created_at|date:"F d, Y H:i" }}</p>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="status" class="form-label">New status</label>
+                        <select class="form-select" id="status" name="status" required>
+                            {% for value, label in status_choices %}
+                            <option value="{{ value }}" {% if order.status == value %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Save Status</button>
+                        <a href="{% url 'admin_panel:order_detail' order.id %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

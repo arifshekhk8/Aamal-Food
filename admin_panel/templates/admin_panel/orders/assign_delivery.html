@@ -1,0 +1,58 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Assign Delivery | Aamal Foods Admin{% endblock %}
+{% block page_title %}Assign Delivery{% endblock %}
+
+{% block content %}
+<ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'admin_panel:order_list' %}">Orders</a></li>
+    <li class="breadcrumb-item active">Assign Delivery</li>
+</ol>
+
+<div class="card">
+    <div class="card-header">Orders awaiting a delivery assignment</div>
+    <div class="card-body">
+        {% if not orders %}
+        <p class="text-muted mb-0">No confirmed or preparing orders need a delivery assignment right now.</p>
+        {% else %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        <th>Total</th>
+                        <th style="min-width: 340px;">Assign to</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><a href="{% url 'admin_panel:order_detail' order.id %}">#{{ order.id }}</a></td>
+                        <td>{{ order.customer.name }}</td>
+                        <td><span class="badge bg-info">{{ order.get_status_display }}</span></td>
+                        <td>Tk. {{ order.total_amount }}</td>
+                        <td>
+                            <form method="post" class="d-flex gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="order" value="{{ order.id }}">
+                                <select name="staff" class="form-select form-select-sm" required>
+                                    <option value="">Delivery staff…</option>
+                                    {% for staff in delivery_staff %}
+                                    <option value="{{ staff.id }}">{{ staff.name }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="datetime-local" name="estimated_delivery" class="form-control form-control-sm" required>
+                                <button type="submit" class="btn btn-sm btn-primary text-nowrap">Assign</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

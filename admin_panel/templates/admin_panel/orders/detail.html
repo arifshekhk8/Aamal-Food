@@ -1,6 +1,7 @@
 {% extends 'admin_panel/base.html' %}
 
 {% block title %}Order Details{% endblock %}
+{% block page_title %}Order Details{% endblock %}
 
 {% block content %}
 <div class="container-fluid">
@@ -23,9 +24,9 @@
                         </div>
                         <div class="col mr-2">
                             <div class="h5 mb-0 font-weight-bold text-gray-800">
-                                Order Status: 
-                                <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'processing' %}bg-primary{% elif order.status == 'shipped' %}bg-info{% elif order.status == 'canceled' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
-                                    {{ order.status|title }}
+                                Order Status:
+                                <span class="badge {% if order.status == 'delivered' %}bg-success{% elif order.status == 'confirmed' or order.status == 'preparing' %}bg-primary{% elif order.status == 'out_for_delivery' %}bg-info{% elif order.status == 'canceled' %}bg-danger{% else %}bg-secondary{% endif %} text-white">
+                                    {{ order.get_status_display }}
                                 </span>
                             </div>
                             <div class="mt-2">
@@ -60,15 +61,22 @@
                                     <li>
                                         <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
                                             {% csrf_token %}
-                                            <input type="hidden" name="status" value="processing">
-                                            <button type="submit" class="btn btn-sm btn-link text-primary w-100 text-start">Processing</button>
+                                            <input type="hidden" name="status" value="confirmed">
+                                            <button type="submit" class="btn btn-sm btn-link text-primary w-100 text-start">Confirmed</button>
                                         </form>
                                     </li>
                                     <li>
                                         <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
                                             {% csrf_token %}
-                                            <input type="hidden" name="status" value="shipped">
-                                            <button type="submit" class="btn btn-sm btn-link text-info w-100 text-start">Shipped</button>
+                                            <input type="hidden" name="status" value="preparing">
+                                            <button type="submit" class="btn btn-sm btn-link text-primary w-100 text-start">Preparing</button>
+                                        </form>
+                                    </li>
+                                    <li>
+                                        <form action="{% url 'admin_panel:order_update_status' order.id %}" method="post" class="px-2 py-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="status" value="out_for_delivery">
+                                            <button type="submit" class="btn btn-sm btn-link text-info w-100 text-start">Out for Delivery</button>
                                         </form>
                                     </li>
                                     <li>
@@ -115,16 +123,16 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for item in order.items.all %}
+                                {% for item in order.get_order_items %}
                                 <tr>
                                     <td>
                                         <div class="d-flex align-items-center">
-                                            {% if item.product.image %}
-                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.title }}" class="img-thumbnail mr-3" style="width: 50px; height: 50px;">
+                                            {% if item.product.product_image %}
+                                            <img src="{{ item.product.product_image.url }}" alt="{{ item.product.title }}" class="img-thumbnail me-3" style="width: 50px; height: 50px; object-fit: cover;">
                                             {% endif %}
                                             <div>
                                                 <h6 class="mb-0">{{ item.product.title }}</h6>
-                                                <small class="text-muted">{{ item.product.category }}</small>
+                                                <small class="text-muted">{{ item.product.get_category_display }}</small>
                                             </div>
                                         </div>
                                     </td>
@@ -132,22 +140,18 @@
                                     <td>{{ item.quantity }}</td>
                                     <td class="text-end">৳{{ item.total_price|floatformat:2 }}</td>
                                 </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted">No items on this order.</td></tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
-                                    <td class="text-end">৳{{ order.subtotal|floatformat:2 }}</td>
+                                    <td class="text-end">৳{{ subtotal|floatformat:2 }}</td>
                                 </tr>
-                                {% if order.discount_amount %}
-                                <tr>
-                                    <td colspan="3" class="text-end"><strong>Discount:</strong></td>
-                                    <td class="text-end">-৳{{ order.discount_amount|floatformat:2 }}</td>
-                                </tr>
-                                {% endif %}
                                 <tr>
                                     <td colspan="3" class="text-end"><strong>Shipping:</strong></td>
-                                    <td class="text-end">৳{{ order.shipping_cost|floatformat:2 }}</td>
+                                    <td class="text-end">৳{{ shipping_cost|floatformat:2 }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="3" class="text-end"><strong>Total:</strong></td>
@@ -273,7 +277,7 @@
                         </button>
                         <ul class="dropdown-menu" aria-labelledby="paymentDropdown">
                             <li>
-                                <button type="button" class="btn btn-sm btn-link text-success w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="paid">Mark as Paid</button>
+                                <button type="button" class="btn btn-sm btn-link text-success w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="verified">Mark as Verified</button>
                             </li>
                             <li>
                                 <button type="button" class="btn btn-sm btn-link text-warning w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="pending">Mark as Pending</button>
@@ -281,17 +285,13 @@
                             <li>
                                 <button type="button" class="btn btn-sm btn-link text-danger w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="failed">Mark as Failed</button>
                             </li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <button type="button" class="btn btn-sm btn-link text-info w-100 text-start" data-bs-toggle="modal" data-bs-target="#paymentStatusModal" data-status="refunded">Mark as Refunded</button>
-                            </li>
                         </ul>
                     </div>
                 </div>
                 <div class="card-body">
-                    <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
-                    <p><strong>Payment Status:</strong> 
-                        <span class="badge {% if order.payment_status == 'paid' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% elif order.payment_status == 'refunded' %}bg-info{% else %}bg-danger{% endif %} text-white">
+                    <p><strong>Payment Method:</strong> {{ payment.get_payment_method_display|default:"—" }}</p>
+                    <p><strong>Payment Status:</strong>
+                        <span class="badge {% if order.payment_status == 'verified' %}bg-success{% elif order.payment_status == 'pending' %}bg-warning{% else %}bg-danger{% endif %} text-white">
                             {{ order.get_payment_status_display }}
                         </span>
                     </p>

@@ -1,0 +1,104 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Inventory Report{% endblock %}
+{% block page_title %}Inventory Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <p class="text-muted mb-0">Current stock levels across all products</p>
+    <a href="{% url 'admin_panel:export_report' 'inventory' %}" class="btn btn-success btn-sm">
+        <i class="fas fa-download"></i> Export CSV
+    </a>
+</div>
+
+<!-- Summary cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-dashboard primary shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Tracked Products</h6>
+                <h3 class="mb-0">{{ inventories|length }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-dashboard danger shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Low Stock Items</h6>
+                <h3 class="mb-0">{{ low_stock|length }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-dashboard warning shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Categories</h6>
+                <h3 class="mb-0">{{ category_inventory|length }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Low stock alert -->
+{% if low_stock %}
+<div class="card border-danger shadow-sm mb-4">
+    <div class="card-header bg-danger text-white">
+        <i class="fas fa-exclamation-triangle"></i> Low Stock Alerts
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Product</th><th>Category</th><th class="text-end">Quantity</th><th class="text-end">Threshold</th></tr></thead>
+                <tbody>
+                    {% for inv in low_stock %}
+                    <tr class="table-warning">
+                        <td>{{ inv.product.title }}</td>
+                        <td>{{ inv.product.get_category_display }}</td>
+                        <td class="text-end">{{ inv.quantity }}</td>
+                        <td class="text-end">{{ inv.low_stock_threshold }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Full inventory table -->
+<div class="card shadow-sm">
+    <div class="card-header"><strong>All Inventory</strong></div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th><th>Category</th><th class="text-end">Quantity</th>
+                        <th class="text-end">Threshold</th><th>Supplier</th><th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in inventories %}
+                    <tr>
+                        <td>{{ inv.product.title }}</td>
+                        <td>{{ inv.product.get_category_display }}</td>
+                        <td class="text-end">{{ inv.quantity }}</td>
+                        <td class="text-end">{{ inv.low_stock_threshold }}</td>
+                        <td>{{ inv.supplier|default:"—" }}</td>
+                        <td>
+                            {% if inv.is_low_stock %}
+                                <span class="badge bg-danger">Low</span>
+                            {% else %}
+                                <span class="badge bg-success">OK</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center text-muted py-3">No inventory records found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

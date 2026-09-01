@@ -7,10 +7,14 @@ app_name = 'admin_panel'
 
 urlpatterns = [
     # Authentication
-    path('login/', auth_views.LoginView.as_view(
+    path('login/', views.AdminLoginView.as_view(
         template_name='admin_panel/login.html',
         authentication_form=AdminLoginForm,
-        redirect_authenticated_user=True
+        redirect_authenticated_user=True,
+        # Without this, LoginView falls back to the site-wide
+        # LOGIN_REDIRECT_URL ('/profile/'), which is the customer profile
+        # page — wrong destination for an admin login.
+        next_page='admin_panel:dashboard',
     ), name='login'),
     path('logout/', auth_views.LogoutView.as_view(next_page='admin_panel:login'), name='logout'),
     

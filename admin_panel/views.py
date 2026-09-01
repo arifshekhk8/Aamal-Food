@@ -1,5 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.views import LoginView
 from django.contrib import messages
 from django.db.models import Q, Sum, Count, F, ExpressionWrapper, fields, Case, When, Value, IntegerField, DecimalField
 from django.http import HttpResponse, JsonResponse
@@ -13,7 +15,7 @@ from .decorators import admin_required
 from app1.models import Product, Customer, Order, OrderItem, Payment, Cart
 from .models import (
     Staff, SalaryPayment, Inventory, InventoryLog,
-    DeliveryAssignment, PaymentVerification, Refund, PaymentReminder
+    DeliveryAssignment, PaymentVerification, PaymentHistory, Refund, PaymentReminder
 )
 
 # Helper function to check if user is staff or admin
@@ -21,9 +23,24 @@ def is_admin_or_staff(user):
     # Check if user is authenticated
     if not user.is_authenticated:
         return False
-    
+
     # Check if user is staff, superuser, or has a staff profile
     return user.is_staff or user.is_superuser or hasattr(user, 'staff_profile')
+
+
+class AdminLoginView(LoginView):
+    """LoginView with redirect_authenticated_user, but staff-aware.
+
+    Plain LoginView's redirect_authenticated_user only checks is_authenticated,
+    not staff status. If a non-staff account ends up attached to the admin
+    session cookie, that shortcut sends them straight back to the dashboard,
+    which rejects them and sends them back here — an infinite redirect loop.
+    Log out any non-staff session first so the login form can render instead.
+    """
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not is_admin_or_staff(request.user):
+            auth_logout(request)
+        return super().dispatch(request, *args, **kwargs)
 
 # Dashboard
 @admin_required
@@ -775,12 +792,19 @@ def order_detail(request, pk):
     except Payment.DoesNotExist:
         pass
     
+    # Order has no subtotal/shipping_cost fields — total_amount already
+    # includes the fixed Tk. 40 shipping fee applied at checkout.
+    shipping_cost = 40
+    subtotal = order.total_amount - shipping_cost
+
     return render(request, 'admin_panel/orders/detail.html', {
         'order': order,
         'delivery': delivery,
         'delivery_staff': delivery_staff,
         'payment': payment,
-        'payment_verification': payment_verification
+        'payment_verification': payment_verification,
+        'subtotal': subtotal,
+        'shipping_cost': shipping_cost,
     })
 
 @admin_required
@@ -804,6 +828,11 @@ def update_order_status(request, pk):
         messages.success(request, f"Order #{order.id} status updated to {status}.")
         return redirect('admin_panel:order_detail', pk=order.id)
 
+    return render(request, 'admin_panel/orders/update_status.html', {
+        'order': order,
+        'status_choices': Order._meta.get_field('status').choices,
+    })
+
 @admin_required
 def order_invoice(request, pk):
     order = get_object_or_404(Order, pk=pk)
@@ -818,22 +847,26 @@ def order_update_payment(request, pk):
         payment_status = request.POST.get('payment_status')
         payment_notes = request.POST.get('payment_notes', '')
         
-        # Update order payment status
+        # Update order payment status (Order.payment_status only supports
+        # pending/verified/failed)
         old_status = order.payment_status
         order.payment_status = payment_status
         order.save()
-        
+
         # Find the latest payment for this order
         try:
             payment = Payment.objects.filter(order=order).latest('created_at')
         except Payment.DoesNotExist:
             payment = None
-        
-        # Create payment history entry
+
+        # PaymentHistory uses its own vocabulary (pending/paid/failed/refunded),
+        # distinct from Order.payment_status — translate instead of reusing the
+        # raw value, which would write an invalid "verified" into this model.
+        history_status_map = {'verified': 'paid', 'failed': 'failed', 'pending': 'pending'}
         PaymentHistory.objects.create(
             order=order,
             payment=payment,
-            status=payment_status,
+            status=history_status_map.get(payment_status, 'pending'),
             changed_by=request.user,
             notes=payment_notes
         )
@@ -872,22 +905,25 @@ def order_verify_payment(request, pk):
             verification.receipt_image = receipt_image
             
         verification.save()
-        
-        # Update order payment status to match verification status
-        if verification_status == 'verified':
-            order.payment_status = 'paid'
-        elif verification_status == 'failed':
-            order.payment_status = 'failed'
-        elif verification_status == 'refunded':
-            order.payment_status = 'refunded'
+
+        # Update order payment status to match verification status. Order.payment_status
+        # only supports pending/verified/failed (no "refunded" state), so a refund is
+        # recorded as a failed payment on the order itself — the full "refunded" detail
+        # still lives on the PaymentVerification/PaymentHistory records.
+        order_status_map = {'verified': 'verified', 'failed': 'failed', 'refunded': 'failed'}
+        if verification_status in order_status_map:
+            order.payment_status = order_status_map[verification_status]
         order.save()
-        
-        # Create payment history entry if status changed
+
+        # PaymentHistory uses its own vocabulary (pending/paid/failed/refunded),
+        # distinct from Order.payment_status — map separately instead of reusing
+        # order.payment_status, which would write an invalid value like "verified".
+        history_status_map = {'verified': 'paid', 'failed': 'failed', 'refunded': 'refunded', 'pending': 'pending'}
         if old_payment_status != order.payment_status:
             PaymentHistory.objects.create(
                 order=order,
                 payment=payment,
-                status=order.payment_status,
+                status=history_status_map.get(verification_status, 'pending'),
                 changed_by=request.user,
                 notes=f"Status updated via verification: {verification_notes}"
             )
@@ -923,7 +959,6 @@ def order_assign_staff(request, pk):
         
         messages.success(request, f"Order #{order.id} assigned to {staff.name}.")
     return redirect('admin_panel:order_detail', pk=order.id)
-    return render(request, 'admin_panel/orders/update_status.html', {'order': order})
 
 @admin_required
 def assign_delivery(request):
@@ -1625,21 +1660,21 @@ def sales_report(request):
     # Get orders in date range
     orders = Order.objects.filter(
         created_at__date__gte=start_date,
-                created_at__date__lte=end_date
-    )
-    
-    # Calculate total sales
-    total_sales = sum(order.total_cost for order in orders)
-    
-    # Group by product category
+        created_at__date__lte=end_date
+    ).select_related('customer').prefetch_related('orderitem_set__product')
+
+    # Calculate total sales (Order uses total_amount, not the legacy total_cost).
+    total_sales = orders.aggregate(total=Sum('total_amount'))['total'] or 0
+
+    # Group revenue by product category using the order items, since an Order
+    # no longer maps to a single product (the old OrderPlaced model did).
+    category_labels = dict(Product._meta.get_field('category').choices)
     category_sales = {}
     for order in orders:
-        category = order.product.category
-        if category in category_sales:
-            category_sales[category] += order.total_cost
-        else:
-            category_sales[category] = order.total_cost
-    
+        for item in order.orderitem_set.all():
+            label = category_labels.get(item.product.category, item.product.category)
+            category_sales[label] = category_sales.get(label, 0) + item.total_price
+
     return render(request, 'admin_panel/reports/sales.html', {
         'orders': orders,
         'total_sales': total_sales,

@@ -1,0 +1,123 @@
+{% extends 'admin_panel/base.html' %}
+
+{% block title %}Sales Report{% endblock %}
+{% block page_title %}Sales Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <p class="text-muted mb-0">
+        Showing sales from <strong>{{ start_date }}</strong> to <strong>{{ end_date }}</strong>
+    </p>
+    <a href="{% url 'admin_panel:export_report' 'sales' %}?start_date={{ start_date|date:'Y-m-d' }}&end_date={{ end_date|date:'Y-m-d' }}"
+       class="btn btn-success btn-sm">
+        <i class="fas fa-download"></i> Export CSV
+    </a>
+</div>
+
+<!-- Date range filter -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Start date</label>
+                <input type="date" name="start_date" class="form-control" value="{{ start_date|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">End date</label>
+                <input type="date" name="end_date" class="form-control" value="{{ end_date|date:'Y-m-d' }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-filter"></i> Apply
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-dashboard success shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Total Sales</h6>
+                <h3 class="mb-0">৳ {{ total_sales|floatformat:2 }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-dashboard primary shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Total Orders</h6>
+                <h3 class="mb-0">{{ orders|length }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-dashboard warning shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Categories Sold</h6>
+                <h3 class="mb-0">{{ category_sales|length }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Category breakdown -->
+    <div class="col-md-5 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><strong>Revenue by Category</strong></div>
+            <div class="card-body">
+                {% if category_sales %}
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Category</th><th class="text-end">Revenue</th></tr></thead>
+                    <tbody>
+                        {% for category, amount in category_sales.items %}
+                        <tr>
+                            <td>{{ category }}</td>
+                            <td class="text-end">৳ {{ amount|floatformat:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted mb-0">No category data for this period.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders table -->
+    <div class="col-md-7 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header"><strong>Orders in Period</strong></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th><th>Customer</th><th>Date</th>
+                                <th>Status</th><th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in orders %}
+                            <tr>
+                                <td><a href="{% url 'admin_panel:order_detail' order.id %}">#{{ order.id }}</a></td>
+                                <td>{{ order.customer.name }}</td>
+                                <td>{{ order.created_at|date:'M d, Y' }}</td>
+                                <td><span class="badge bg-secondary">{{ order.get_status_display }}</span></td>
+                                <td class="text-end">৳ {{ order.total_amount|floatformat:2 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-3">No orders found for this period.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
