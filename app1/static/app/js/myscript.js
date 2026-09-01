@@ -85,7 +85,11 @@ $('.plus-wishlist').click(function(){
         },
         success:function(data){
             //alert(data.message)
-            window.location.href = `http://localhost:8000/product-detail/${id}`
+            // Relative URL: a hardcoded host (e.g. localhost:8000) is a
+            // different origin than 127.0.0.1:8000 to the browser, so the
+            // session cookie wouldn't be sent and the user would appear
+            // logged out on the next page.
+            window.location.href = `/product-detail/${id}`
         }
     })
 })
@@ -100,7 +104,11 @@ $('.minus-wishlist').click(function(){
             prod_id:id
         },
         success:function(data){
-            window.location.href = `http://localhost:8000/product-detail/${id}`
+            // Relative URL: a hardcoded host (e.g. localhost:8000) is a
+            // different origin than 127.0.0.1:8000 to the browser, so the
+            // session cookie wouldn't be sent and the user would appear
+            // logged out on the next page.
+            window.location.href = `/product-detail/${id}`
         }
     })
 })
