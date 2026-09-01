@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
 from django.conf import settings
+from django.urls import reverse
 import json
 import stripe
 
@@ -92,10 +93,23 @@ def create_order_api(request):
                 'order_id': order.id,
                 'message': 'Order placed successfully with Cash on Delivery'
             })
+        elif not settings.STRIPE_SECRET_KEY:
+            # No real gateway configured: use the built-in sandbox gateway.
+            Payment.objects.create(
+                order=order,
+                amount=total_amount,
+                payment_method='online',
+                payment_status='pending',
+            )
+            return JsonResponse({
+                'success': True,
+                'order_id': order.id,
+                'checkout_url': reverse('demo_payment', args=[order.id]),
+            })
         else:
             # For online payment, create a Stripe checkout session
             checkout_result = create_checkout_session(order, request)
-            
+
             if checkout_result['success']:
                 # Create a payment record
                 payment = Payment.objects.create(

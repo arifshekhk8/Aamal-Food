@@ -29,7 +29,7 @@
                     </div>
                     {% endfor %}
                     <hr>
-                    <h5 class="fw-bold">Total: Tk. {{ totalamount }} + Shipping: Tk.40 = <span class="text-success">{{ totalamount|add:40 }}৳</span></h5>
+                    <h5 class="fw-bold">Subtotal + Shipping: Tk.40 = <span class="text-success">{{ totalamount }}৳</span></h5>
                     <small class="text-muted">Terms and Conditions: Lorem ipsum dolor sit amet, consectetur adipisicing elit. Mollitia, ullam saepe!</small>
                 </div>
             </div>
@@ -42,7 +42,7 @@
                     Select Shipping Address
                 </div>
                 <div class="card-body">
-                    <form method="post" id="checkout-form"> <!-- We'll handle submission via JavaScript -->
+                    <form method="post" id="checkout-form" action="{% url 'checkout' %}">
                         {% csrf_token %}
                         {% for ad in add %}
                         <div class="card mb-2 shadow-sm">
@@ -63,9 +63,15 @@
                         <div class="form-group mb-3">
                             <label class="form-label fw-bold">Payment Method</label>
                             <div class="form-check">
-                                <input class="form-check-input" type="radio" name="payment_method" id="payment_online" value="online" checked>
-                                <label class="form-check-label" for="payment_online">
-                                    Pay Online (Credit/Debit Card)
+                                <input class="form-check-input" type="radio" name="payment_method" id="payment_stripe" value="stripe" checked>
+                                <label class="form-check-label" for="payment_stripe">
+                                    Pay with Card (Stripe) <span class="badge bg-info text-dark ms-1">Test Mode</span>
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="payment_method" id="payment_sslcz" value="sslcommerz">
+                                <label class="form-check-label" for="payment_sslcz">
+                                    SSLCommerz (Card / bKash / Nagad) <span class="badge bg-info text-dark ms-1">Sandbox</span>
                                 </label>
                             </div>
                             <div class="form-check">
@@ -75,15 +81,15 @@
                                 </label>
                             </div>
                         </div>
-                        
+
                         <div class="form-group mb-3">
                             <label for="notes" class="form-label fw-bold">Order Notes (Optional)</label>
                             <textarea class="form-control" name="notes" id="notes" rows="2" placeholder="Special instructions for delivery"></textarea>
                         </div>
-                        
+
                         <div class="form-group mb-3">
                             <label for="totamount" class="form-label fw-bold">Total Amount</label>
-                            <input type="number" class="form-control fw-bold" name="totamount" id="totamount" value={{ totalamount|add:40 }} readonly>
+                            <input type="number" class="form-control fw-bold" name="totamount" id="totamount" value="{{ totalamount }}" readonly>
                         </div>
                         
                         <div class="d-grid mt-4">
@@ -99,62 +105,27 @@
 </div>
 {% endblock main-content %}
 
-{% block payment-gateway%} 
-<script src="https://js.stripe.com/v3/"></script>
+{% block payment-gateway %}
 <script>
-    // Initialize Stripe
-    const stripe = Stripe('{{ stripe_publishable_key }}');
-    
-    // Handle form submission
-    document.getElementById('checkout-form').addEventListener('submit', async function(e) {
-        e.preventDefault();
-        
-        // Show loading state
-        const submitButton = document.getElementById('place-order-btn');
-        submitButton.disabled = true;
-        submitButton.innerHTML = 'Processing...';
-        
-        // Get form data
-        const formData = new FormData(this);
-        const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
-        
-        try {
-            // Create order via API
-            const response = await fetch('{% url "api_create_order" %}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRFToken': '{{ csrf_token }}'
-                },
-                body: JSON.stringify({
-                    customer_id: formData.get('custid'),
-                    payment_method: paymentMethod,
-                    notes: formData.get('notes')
-                })
-            });
-            
-            const data = await response.json();
-            
-            if (data.success) {
-                if (paymentMethod === 'online' && data.checkout_url) {
-                    // Redirect to Stripe checkout
-                    window.location.href = data.checkout_url;
-                } else {
-                    // For COD, redirect to order confirmation
-                    window.location.href = '{% url "orders" %}';
-                }
-            } else {
-                // Show error
-                alert('Error: ' + data.error);
-                submitButton.disabled = false;
-                submitButton.innerHTML = 'Place Order';
+    // The order is placed via a normal server-side POST (see the checkout view),
+    // so the button works even if third-party scripts fail to load. This only
+    // adds a lightweight "Processing…" state and guards against double submits.
+    (function () {
+        var form = document.getElementById('checkout-form');
+        if (!form) return;
+        form.addEventListener('submit', function () {
+            var btn = document.getElementById('place-order-btn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = 'Processing…';
+                // Re-enable shortly after in case the browser restores the page
+                // from cache (bfcache) after a back navigation.
+                setTimeout(function () {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Place Order';
+                }, 4000);
             }
-        } catch (error) {
-            console.error('Error:', error);
-            alert('An error occurred. Please try again.');
-            submitButton.disabled = false;
-            submitButton.innerHTML = 'Place Order';
-        }
-    });
+        });
+    })();
 </script>
 {% endblock payment-gateway %}

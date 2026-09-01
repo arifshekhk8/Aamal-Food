@@ -1,7 +1,7 @@
 from django.db.models import Count
 from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.views import View
 from .models import Product, Customer, Cart, Order, OrderItem, Payment, Wishlist
 from .forms import CustomerProfileForm, CustomerRegistrationForm
@@ -11,290 +11,154 @@ from django.utils.decorators import method_decorator
 
 
 
-#testing payment gateway
+# ---------------------------------------------------------------------------
+# Payment gateways (real sandbox/test integrations — Stripe + SSLCommerz).
+#
+# Both gateways follow the same shape: the Order and its (pending) Payment
+# are created in checkout.post() *before* the customer is redirected to the
+# gateway, so the success/fail/cancel callbacks only ever update an existing
+# record instead of re-deriving the order from the session cart.
+# ---------------------------------------------------------------------------
 
-
-from decimal import Decimal
 import uuid
 import requests
 
 from django.conf import settings
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse, HttpResponseBadRequest
-from django.shortcuts import redirect
+from django.http import HttpResponse
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 
-from sslcommerz_lib import SSLCOMMERZ
 
-@login_required
-def initiate_payment(request):
-    if request.method != "POST":
-        return HttpResponseBadRequest("Invalid request")
-
-    total_str = request.POST.get("totamount") or "0"
-    try:
-        total = Decimal(total_str)
-    except Exception:
-        total = Decimal("0.00")
-
-    if total <= 0:
-        messages.error(request, "Amount must be greater than 0.")
-        return redirect("checkout")
-
-    sslcz = SSLCOMMERZ(settings.SSLCZ)
-
-    # Generate unique transaction ID
-    tran_id = uuid.uuid4().hex[:12].upper()
-
-    # Save payment as Pending
-    Payment.objects.create(
-        user=request.user,
-        transaction_id=tran_id,
-        amount=total,
-        status="Pending"
-    )
-
-    # Callback URLs
-    success_url = request.build_absolute_uri(reverse("payment_success"))
-    fail_url    = request.build_absolute_uri(reverse("payment_fail"))
-    cancel_url  = request.build_absolute_uri(reverse("payment_cancel"))
-    ipn_url     = request.build_absolute_uri(reverse("payment_ipn"))
-
-    post_body = {
-        "total_amount": float(total),
-        "currency": "BDT",
-        "tran_id": tran_id,
-        "success_url": success_url,
-        "fail_url": fail_url,
-        "cancel_url": cancel_url,
-        "ipn_url": ipn_url,
-        "emi_option": 0,
-        "cus_name": request.user.get_full_name() or request.user.username,
-        "cus_email": request.user.email or "test@example.com",
-        "cus_phone": "01700000000",
-        "cus_add1": "Dhaka",
-        "cus_city": "Dhaka",
-        "cus_postcode": "1212",
-        "cus_country": "Bangladesh",
-        "shipping_method": "NO",
-        "num_of_item": 1,
-        "product_name": "Cart Checkout",
-        "product_category": "Ecommerce",
-        "product_profile": "general",
-    }
-
-    response = sslcz.createSession(post_body)
-    if response.get("status") == "SUCCESS" and response.get("GatewayPageURL"):
-        return redirect(response["GatewayPageURL"])
-
-    messages.error(request, "Payment initialization failed.")
-    return redirect("checkout")
+def _param(request, name):
+    """SSLCommerz redirects the customer's browser back to success/fail/cancel
+    via a POST (an auto-submitting form), while Stripe uses a plain GET
+    redirect with query params — so callbacks must check both."""
+    return request.POST.get(name) or request.GET.get(name)
 
 
 @csrf_exempt
 def payment_success(request):
-    # Check for Stripe parameters
-    session_id = request.GET.get("session_id")
-    order_id = request.GET.get("order_id")
-    
-    # Check for SSLCOMMERZ parameters
-    val_id = request.GET.get("val_id")
-    tran_id = request.GET.get("tran_id")
-
-    # Handle Stripe payments
+    # ---- Stripe ------------------------------------------------------------
+    session_id = _param(request, "session_id")
+    order_id = _param(request, "order_id")
     if session_id and order_id:
         try:
             from .stripe_utils import verify_checkout_session
             verify_result = verify_checkout_session(session_id)
-            
-            if not verify_result['success']:
-                messages.error(request, f"Payment verification failed: {verify_result.get('error', 'Unknown error')}")
-                return redirect("checkout")
-            
-            # Get the order
-            order = Order.objects.get(id=order_id)
-            
-            # Update payment status
+            order = Order.objects.filter(id=order_id).first()
             payment = Payment.objects.filter(stripe_checkout_id=session_id).first()
-            if payment:
-                payment.payment_status = 'verified'
-                payment.stripe_payment_intent_id = verify_result.get('payment_intent_id')
-                payment.save()
-                
-                # Update order status
-                order.status = 'confirmed'
-                order.payment_status = 'verified'
-                order.save()
-                
-                messages.success(request, "Payment successful! Your order has been confirmed.")
-                return redirect("orders")
-            else:
-                messages.error(request, "Payment record not found.")
+
+            if not verify_result['success'] or not order or not payment:
+                if payment:
+                    payment.payment_status = 'failed'
+                    payment.save()
+                messages.error(request, f"Payment verification failed: {verify_result.get('error', 'Payment record not found')}")
                 return redirect("checkout")
-                
+
+            payment.payment_status = 'verified'
+            payment.stripe_payment_intent_id = verify_result.get('payment_intent_id')
+            payment.save()
+
+            # Payment is confirmed by Stripe itself, so the order moves straight
+            # to "confirmed" — the admin only manages delivery from here on.
+            order.status = 'confirmed'
+            order.payment_status = 'verified'
+            order.save()
+
+            Cart.objects.filter(user=order.customer.user).delete()
+            messages.success(request, "Payment successful! Your order has been confirmed.")
+            return redirect("orders")
         except Exception as e:
             messages.error(request, f"Error processing payment: {str(e)}")
             return redirect("checkout")
-    
-    # Handle SSLCOMMERZ payments
-    elif val_id and tran_id:
-        # Call SSLCOMMERZ Validation API
+
+    # ---- SSLCommerz ----------------------------------------------------------
+    val_id = _param(request, "val_id")
+    tran_id = _param(request, "tran_id")
+    if val_id and tran_id:
         params = {
             "val_id": val_id,
             "store_id": settings.SSLCZ["store_id"],
             "store_passwd": settings.SSLCZ["store_pass"],
-            "format": "json"
+            "format": "json",
         }
         validation_url = "https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php"
-
         try:
-            response = requests.get(validation_url, params=params)
-            result = response.json()
+            result = requests.get(validation_url, params=params).json()
         except Exception as e:
             messages.error(request, f"Payment validation failed: {str(e)}")
             return redirect("checkout")
 
-        # Verify if payment is VALID
-        if result.get("status") != "VALID":
+        payment = Payment.objects.filter(transaction_id=tran_id).first()
+        if result.get("status") not in ("VALID", "VALIDATED") or not payment or not payment.order:
+            if payment:
+                payment.payment_status = 'failed'
+                payment.save()
             messages.error(request, "Payment could not be validated.")
             return redirect("checkout")
 
-        # Update Payment record
-        payment = Payment.objects.filter(transaction_id=tran_id).first()
-        if payment:
-            payment.status = "Completed"
-            payment.val_id = val_id
-            payment.save()
-    else:
-        messages.error(request, "Invalid payment response.")
-        return redirect("checkout")
+        payment.payment_status = "verified"
+        payment.save()
 
-    # For SSLCOMMERZ, create orders from cart
-    if val_id and tran_id:
-        cart = request.session.get("cart", {})
-        if not cart:
-            messages.error(request, "Cart empty, cannot create order.")
-            return redirect("cart")
+        order = payment.order
+        order.status = 'confirmed'
+        order.payment_status = 'verified'
+        order.save()
 
-        # Get customer
-        try:
-            customer = Customer.objects.get(user=request.user)
-        except Customer.DoesNotExist:
-            messages.error(request, "Customer profile not found. Please update your profile.")
-            return redirect("profile")
-            
-        # Calculate total amount
-        total_amount = 0
-        for product_id, qty in cart.items():
-            try:
-                product = Product.objects.get(id=product_id)
-                total_amount += product.discounted_price * qty
-            except Product.DoesNotExist:
-                continue
-                
-        # Create Order
-        order = Order.objects.create(
-            customer=customer,
-            total_amount=total_amount,
-            status="confirmed",
-            payment_status="verified",
-            shipping_address=customer.locality,
-            shipping_city=customer.city,
-            shipping_zipcode=str(customer.zipcode),
-            shipping_division=customer.division
-        )
-        
-        # Create Order Items
-        for product_id, qty in cart.items():
-            try:
-                product = Product.objects.get(id=product_id)
-                OrderItem.objects.create(
-                    order=order,
-                    product=product,
-                    quantity=qty,
-                    price=product.discounted_price
-                )
-            except Product.DoesNotExist:
-                continue
-                
-        # Link payment to order
-        if payment:
-            payment.order = order
-            payment.save()
-            
-        # Clear cart
-        request.session['cart'] = {}
-        
-        messages.success(request, "Order placed successfully!")
+        Cart.objects.filter(user=order.customer.user).delete()
+        messages.success(request, "Payment successful! Your order has been confirmed.")
         return redirect("orders")
-        
-        # End of SSLCOMMERZ payment processing
+
+    messages.error(request, "Invalid payment response.")
+    return redirect("checkout")
+
 
 @csrf_exempt
 def payment_ipn(request):
-    # This endpoint is called by SSLCOMMERZ after payment
-    # You can log the data or validate it here if needed
+    # SSLCommerz server-to-server notification — logged for visibility only;
+    # the browser-facing payment_success view is what actually confirms orders.
     if request.method == "POST":
-        # You can print or log the posted data for debugging
         print(request.POST)
     return HttpResponse("IPN received")
 
+
 @csrf_exempt
 def payment_fail(request):
-    tran_id = request.GET.get("tran_id")
+    tran_id = _param(request, "tran_id")
     payment = Payment.objects.filter(transaction_id=tran_id).first()
     if payment:
-        payment.status = "Failed"
+        payment.payment_status = "failed"
         payment.save()
-    messages.error(request, "Payment failed. Please try again.")
+    messages.error(request, "Payment failed. Please try again — your cart has been kept.")
     return redirect("checkout")
 
 
 @csrf_exempt
 def payment_cancel(request):
-    # Check for Stripe parameters
-    order_id = request.GET.get("order_id")
-    
-    # Check for SSLCOMMERZ parameters
-    tran_id = request.GET.get("tran_id")
-    
-    # Handle Stripe payments
+    # Stripe cancel: order_id is in the query string.
+    order_id = _param(request, "order_id")
     if order_id:
-        try:
-            # Get the order
-            order = Order.objects.get(id=order_id)
-            
-            # Update order status
-            order.status = 'canceled'
-            order.save()
-            
-            # Update payment status if exists
+        order = Order.objects.filter(id=order_id).first()
+        if order:
             payment = order.payments.first()
             if payment:
                 payment.payment_status = 'failed'
                 payment.save()
-                
-            messages.error(request, "Payment was canceled. You can try again or choose a different payment method.")
-            return redirect("checkout")
-        except Exception as e:
-            messages.error(request, f"Error processing payment cancellation: {str(e)}")
-            return redirect("checkout")
-    
-    # Handle SSLCOMMERZ payments
-    elif tran_id:
+        messages.error(request, "Payment was canceled. You can try again or choose a different payment method.")
+        return redirect("checkout")
+
+    # SSLCommerz cancel: tran_id is in the query string.
+    tran_id = _param(request, "tran_id")
+    if tran_id:
         payment = Payment.objects.filter(transaction_id=tran_id).first()
         if payment:
-            payment.status = "Cancelled"
+            payment.payment_status = "failed"
             payment.save()
-        messages.error(request, "Payment cancelled.")
+        messages.error(request, "Payment cancelled. You can try again or choose a different payment method.")
         return redirect("checkout")
-    
-    # No valid parameters
-    else:
-        messages.error(request, "Invalid payment cancellation request.")
-        return redirect("checkout")
+
+    messages.error(request, "Invalid payment cancellation request.")
+    return redirect("checkout")
 
 
 
@@ -312,6 +176,8 @@ def home(request):
     if request.user.is_authenticated:
         totalitem = len(Cart.objects.filter(user=request.user))
         wishitem = len(Wishlist.objects.filter(user=request.user))
+    # Featured products for the homepage showcase (one sweep of the newest items).
+    featured_products = Product.objects.all().order_by('-id')[:8]
     return render(request, 'app/home.html',locals())
 
 @login_required
@@ -353,13 +219,18 @@ class CategoryTitle(View):
             totalitem = len(Cart.objects.filter(user=request.user))
             wishitem = len(Wishlist.objects.filter(user=request.user))
         product = Product.objects.filter(title=val)
-        title = Product.objects.filter(category=product[0].category).values('title')
+        # Guard against an unmatched title (empty queryset) to avoid an IndexError.
+        first_match = product.first()
+        if first_match:
+            title = Product.objects.filter(category=first_match.category).values('title')
+        else:
+            title = Product.objects.none()
         return render(request, 'app/category.html', locals())
 
 @method_decorator(login_required, name='dispatch')
 class ProductDetail(View):
     def get(self,request, pk):
-        product = Product.objects.get(pk=pk)
+        product = get_object_or_404(Product, pk=pk)
         wishlist = Wishlist.objects.filter(Q(product=product) & Q(user=request.user))
         totalitem = 0
         wishitem = 0
@@ -456,7 +327,7 @@ class updateAddress(View):
 def add_to_cart(request):
     user = request.user
     product_id = request.GET.get('prod_id')
-    product = Product.objects.get(id=product_id)
+    product = get_object_or_404(Product, id=product_id)
     cart_item, created = Cart.objects.get_or_create(user=user, product=product)
     if not created:
         cart_item.quantity += 1
@@ -479,28 +350,147 @@ def show_cart(request):
         wishitem = len(Wishlist.objects.filter(user=request.user))
     return render(request, 'app/addtocart.html', locals())
 
+SHIPPING_COST = 40  # Fixed shipping cost (Tk.)
+
+
 @method_decorator(login_required, name='dispatch')
 class checkout(View):
     def get(self, request):
-        totalitem = 0
-        wishitem = 0
-        if request.user.is_authenticated:
-            totalitem = len(Cart.objects.filter(user=request.user))
-            wishitem = len(Wishlist.objects.filter(user=request.user))
         user = request.user
+        totalitem = len(Cart.objects.filter(user=user))
+        wishitem = len(Wishlist.objects.filter(user=user))
         add = Customer.objects.filter(user=user)
         cart_items = Cart.objects.filter(user=user)
         amount = 0
         for p in cart_items:
-            value = p.quantity * p.product.discounted_price
-            amount += value
-        totalamount = amount + 40  # Assuming a fixed shipping cost of 40
-        
-        # Add Stripe publishable key for the checkout template
-        from django.conf import settings
-        stripe_publishable_key = settings.STRIPE_PUBLISHABLE_KEY
-        
+            amount += p.quantity * p.product.discounted_price
+        totalamount = amount + SHIPPING_COST
         return render(request, 'app/checkout.html', locals())
+
+    def post(self, request):
+        """Server-side order placement so the button never depends on a fragile
+        client-side script. Supports Cash-on-Delivery and real Stripe /
+        SSLCommerz sandbox checkout."""
+        user = request.user
+        cart_items = Cart.objects.filter(user=user)
+        if not cart_items.exists():
+            messages.error(request, "Your cart is empty.")
+            return redirect('showcart')
+
+        custid = request.POST.get('custid')
+        customer = None
+        if custid:
+            customer = Customer.objects.filter(id=custid, user=user).first()
+        if customer is None:
+            customer = Customer.objects.filter(user=user).first()
+        if customer is None:
+            messages.error(request, "Please add a shipping address before placing an order.")
+            return redirect('address')
+
+        payment_method = request.POST.get('payment_method', 'stripe')
+        notes = request.POST.get('notes', '')
+
+        amount = 0
+        for ci in cart_items:
+            amount += ci.quantity * ci.product.discounted_price
+        total_amount = amount + SHIPPING_COST
+
+        order = Order.objects.create(
+            customer=customer,
+            total_amount=total_amount,
+            status='pending',
+            shipping_address=customer.locality,
+            shipping_city=customer.city,
+            shipping_zipcode=str(customer.zipcode),
+            shipping_division=customer.division,
+            notes=notes,
+        )
+        for ci in cart_items:
+            OrderItem.objects.create(
+                order=order,
+                product=ci.product,
+                quantity=ci.quantity,
+                price=ci.product.discounted_price,
+            )
+
+        # ---- Cash on Delivery ---------------------------------------------
+        if payment_method == 'cash_on_delivery':
+            Payment.objects.create(
+                order=order,
+                amount=total_amount,
+                payment_method='cash_on_delivery',
+                payment_status='pending',
+            )
+            order.status = 'confirmed'
+            order.save()
+            cart_items.delete()
+            messages.success(request, "Order placed successfully with Cash on Delivery.")
+            return redirect('orders')
+
+        # ---- Online: Stripe (test mode) ------------------------------------
+        if payment_method == 'stripe':
+            from .stripe_utils import create_checkout_session
+            result = create_checkout_session(order, request)
+            if result.get('success'):
+                Payment.objects.create(
+                    order=order,
+                    amount=total_amount,
+                    payment_method='online',
+                    payment_status='pending',
+                    stripe_checkout_id=result['checkout_id'],
+                )
+                # Cart is only cleared once payment_success confirms the
+                # payment, so a cancelled/failed attempt can be retried.
+                return redirect(result['checkout_url'])
+            order.delete()
+            messages.error(request, f"Payment initialization failed: {result.get('error', 'Unknown error')}")
+            return redirect('checkout')
+
+        # ---- Online: SSLCommerz (sandbox) ----------------------------------
+        if payment_method == 'sslcommerz':
+            from sslcommerz_lib import SSLCOMMERZ
+            tran_id = uuid.uuid4().hex[:16].upper()
+            payment = Payment.objects.create(
+                order=order,
+                amount=total_amount,
+                payment_method='online',
+                payment_status='pending',
+                transaction_id=tran_id,
+            )
+            sslcz = SSLCOMMERZ(settings.SSLCZ)
+            post_body = {
+                "total_amount": float(total_amount),
+                "currency": "BDT",
+                "tran_id": tran_id,
+                "success_url": request.build_absolute_uri(reverse("payment_success")),
+                "fail_url": request.build_absolute_uri(reverse("payment_fail")),
+                "cancel_url": request.build_absolute_uri(reverse("payment_cancel")),
+                "ipn_url": request.build_absolute_uri(reverse("payment_ipn")),
+                "emi_option": 0,
+                "cus_name": customer.name or user.get_full_name() or user.username,
+                "cus_email": user.email or "test@example.com",
+                "cus_phone": str(customer.mobile) or "01700000000",
+                "cus_add1": customer.locality or "Dhaka",
+                "cus_city": customer.city or "Dhaka",
+                "cus_postcode": str(customer.zipcode) or "1212",
+                "cus_country": "Bangladesh",
+                "shipping_method": "NO",
+                "num_of_item": cart_items.count(),
+                "product_name": "Aamal Food Order",
+                "product_category": "Ecommerce",
+                "product_profile": "general",
+            }
+            response = sslcz.createSession(post_body)
+            if response.get("status") == "SUCCESS" and response.get("GatewayPageURL"):
+                return redirect(response["GatewayPageURL"])
+            order.delete()
+            payment.delete()
+            messages.error(request, f"Payment initialization failed: {response.get('failedreason', 'Unknown error')}")
+            return redirect('checkout')
+
+        order.delete()
+        messages.error(request, "Please choose a valid payment method.")
+        return redirect('checkout')
 
 @login_required
 def orders(request):
@@ -510,14 +500,14 @@ def orders(request):
         totalitem = len(Cart.objects.filter(user=request.user))
         wishitem = len(Wishlist.objects.filter(user=request.user))
     
-    # Get customer for the current user
-    try:
-        customer = Customer.objects.get(user=request.user)
-        # Get orders for the customer
-        order_placed = Order.objects.filter(customer=customer).order_by('-created_at')
-    except Customer.DoesNotExist:
-        order_placed = []
-    
+    # A user can have more than one Customer (address) record, so fetch orders
+    # across all of them instead of Customer.objects.get(), which raises
+    # MultipleObjectsReturned when a user has several addresses.
+    order_placed = Order.objects.filter(
+        customer__user=request.user
+    ).order_by('-created_at')
+    customer = Customer.objects.filter(user=request.user).first()
+
     return render(request, 'app/orders.html', locals())
 
 @login_required
@@ -627,11 +617,15 @@ def minus_wishlist(request):
 
 @login_required
 def search(request):
-    query = request.GET.get('search')
+    query = request.GET.get('search') or ''
     totalitem = 0
     wishitem = 0
     if request.user.is_authenticated:
         totalitem = len(Cart.objects.filter(user=request.user))
         wishitem = len(Wishlist.objects.filter(user=request.user))
-    product = Product.objects.filter(Q(title__icontains=query))
+    # Guard against a missing query so title__icontains never receives None.
+    if query.strip():
+        product = Product.objects.filter(Q(title__icontains=query))
+    else:
+        product = Product.objects.none()
     return render(request, 'app/search.html', locals())

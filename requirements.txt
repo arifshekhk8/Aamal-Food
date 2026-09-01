@@ -1,0 +1,6 @@
+Django==5.2.16
+stripe==15.4.0
+requests==2.34.2
+sslcommerz-lib==1.0
+Pillow==12.3.0
+python-dotenv==1.0.1

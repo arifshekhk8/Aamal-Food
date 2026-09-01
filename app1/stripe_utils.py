@@ -58,8 +58,16 @@ def create_checkout_session(order, request):
                 'quantity': item.quantity,
             })
         
-        # Add shipping cost if applicable
-        if hasattr(order, 'shipping_cost') and order.shipping_cost > 0:
+        # Add the shipping cost so the Stripe charge matches order.total_amount
+        # (Order has no shipping_cost field — the fixed fee is applied at checkout).
+        # order.total_amount may still be a plain float in memory right after
+        # .create(), while OrderItem.price loads from the DB as Decimal, so
+        # normalize both through Decimal(str(...)) before subtracting.
+        items_subtotal = sum(
+            (item.quantity * item.price for item in order.get_order_items), Decimal('0')
+        )
+        shipping_cost = Decimal(str(order.total_amount)) - items_subtotal
+        if shipping_cost > 0:
             line_items.append({
                 'price_data': {
                     'currency': settings.STRIPE_CURRENCY,
@@ -67,7 +75,7 @@ def create_checkout_session(order, request):
                         'name': 'Shipping',
                         'description': 'Shipping cost',
                     },
-                    'unit_amount': int(order.shipping_cost * 100),  # Convert to cents
+                    'unit_amount': int(shipping_cost * 100),  # Convert to cents
                 },
                 'quantity': 1,
             })
@@ -83,9 +91,8 @@ def create_checkout_session(order, request):
                 'order_id': order.id,
                 'customer_id': order.customer.id,
             },
-            shipping_address_collection={
-                'allowed_countries': ['US', 'CA', 'GB', 'AU'],  # Add countries as needed
-            },
+            # No shipping_address_collection: the customer already gave a
+            # shipping address on our own checkout page before reaching Stripe.
         )
         
         return {
