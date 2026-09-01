@@ -1,0 +1,348 @@
+/* ==========================================================================
+   Aamal Foods — Admin Panel design system
+   Scoped to the admin interface only; the customer-facing site is untouched.
+   ========================================================================== */
+
+:root {
+  --ink:            #1F2430;
+  --muted:          #6B7280;
+  --muted-soft:     #9CA3AF;
+  --line:           #E7E9EE;
+  --bg:             #F4F5F8;
+  --surface:        #FFFFFF;
+
+  --accent:         #C6853F;
+  --accent-dark:    #A96A28;
+  --accent-soft:    #FBF0E1;
+
+  --sidebar-bg:     #211B15;
+  --sidebar-bg-alt: #2A231B;
+  --sidebar-text:   rgba(255, 255, 255, 0.68);
+  --sidebar-text-hi:#FFFFFF;
+  --sidebar-active-bg: rgba(198, 133, 63, 0.18);
+  --sidebar-active-text: #F0BE81;
+  --sidebar-line:   rgba(255, 255, 255, 0.08);
+
+  --success:        #15803D;
+  --success-soft:   #E7F6EC;
+  --warning:        #B45309;
+  --warning-soft:   #FEF3E2;
+  --danger:         #B91C1C;
+  --danger-soft:    #FCE9E9;
+  --info:           #1D4ED8;
+  --info-soft:      #E8EFFD;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(20, 16, 8, 0.06), 0 1px 2px rgba(20, 16, 8, 0.04);
+  --shadow-md: 0 6px 20px rgba(20, 16, 8, 0.08);
+  --sidebar-w: 264px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 0.925rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { text-decoration: none; }
+
+/* ---------- Layout shell ---------- */
+.admin-shell { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: var(--sidebar-w);
+  flex: 0 0 var(--sidebar-w);
+  background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-alt) 100%);
+  color: var(--sidebar-text);
+  min-height: 100vh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1.35rem 1.25rem;
+  border-bottom: 1px solid var(--sidebar-line);
+}
+.sidebar-brand-mark {
+  width: 38px; height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  display: flex; align-items: center; justify-content: center;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  color: #fff;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.sidebar-brand-text { line-height: 1.15; }
+.sidebar-brand-text strong { color: #fff; font-size: 1.02rem; display: block; }
+.sidebar-brand-text span { color: var(--sidebar-text); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.sidebar-nav { padding: 0.9rem 0.75rem; flex: 1; overflow-y: auto; }
+.sidebar-section-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+  padding: 0.9rem 0.75rem 0.4rem;
+}
+.sidebar .nav-link {
+  color: var(--sidebar-text);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 2px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.sidebar .nav-link i, .sidebar .nav-link .icon { width: 18px; text-align: center; opacity: 0.9; font-size: 0.92rem; }
+.sidebar .nav-link:hover { color: var(--sidebar-text-hi); background: rgba(255,255,255,0.06); }
+.sidebar .nav-link.active {
+  color: var(--sidebar-active-text);
+  background: var(--sidebar-active-bg);
+  font-weight: 600;
+}
+.sidebar .nav-sub { margin-left: 1.9rem; margin-top: 2px; margin-bottom: 6px; }
+.sidebar .nav-sub .nav-link { padding: 0.4rem 0.75rem; font-size: 0.82rem; }
+
+.sidebar-foot {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--sidebar-line);
+  font-size: 0.72rem;
+  color: var(--muted-soft);
+}
+
+/* ---------- Main area ---------- */
+.admin-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+
+.admin-topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 0.85rem 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.admin-topbar h2, .admin-topbar h1 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+.admin-user {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.admin-user-avatar {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+.admin-user-name { font-weight: 600; font-size: 0.85rem; color: var(--ink); }
+.admin-user-role { font-size: 0.72rem; color: var(--muted); }
+
+.admin-content { padding: 1.75rem; flex: 1; }
+
+/* Sidebar toggle (mobile) */
+.sidebar-toggle {
+  display: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  width: 38px; height: 38px;
+  align-items: center; justify-content: center;
+  color: var(--ink);
+}
+
+/* ---------- Breadcrumb ---------- */
+.breadcrumb { background: transparent; padding: 0; margin: 0 0 1.25rem; font-size: 0.82rem; }
+.breadcrumb-item, .breadcrumb-item a { color: var(--muted); }
+.breadcrumb-item.active { color: var(--ink); font-weight: 600; }
+.breadcrumb-item + .breadcrumb-item::before { color: var(--muted-soft); }
+
+/* ---------- Cards ---------- */
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  background: var(--surface);
+}
+.card-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  color: var(--ink);
+  padding: 0.9rem 1.15rem;
+  font-size: 0.9rem;
+}
+.card-body { padding: 1.15rem; }
+.card-footer { background: var(--surface); border-top: 1px solid var(--line); padding: 0.7rem 1.15rem; }
+
+/* Neutralize the loud solid-color KPI cards (bg-primary/success/warning/danger
+   text-white) used on a couple of older pages, without editing their markup:
+   render them as clean white cards with a colored icon chip instead. */
+.card.bg-primary, .card.bg-success, .card.bg-warning, .card.bg-danger, .card.bg-info {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line);
+}
+.card.bg-primary .card-body, .card.bg-success .card-body,
+.card.bg-warning .card-body, .card.bg-danger .card-body, .card.bg-info .card-body {
+  color: var(--ink);
+}
+.card.bg-primary .card-footer, .card.bg-success .card-footer,
+.card.bg-warning .card-footer, .card.bg-danger .card-footer, .card.bg-info .card-footer {
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+}
+.card.bg-primary .card-footer a, .card.bg-success .card-footer a,
+.card.bg-warning .card-footer a, .card.bg-danger .card-footer a, .card.bg-info .card-footer a,
+.card.bg-primary .small.text-white, .card.bg-success .small.text-white,
+.card.bg-warning .small.text-white, .card.bg-danger .small.text-white, .card.bg-info .small.text-white {
+  color: var(--muted) !important;
+}
+.card.bg-primary .fa-2x, .card.bg-primary i.fas { color: var(--info); opacity: 0.85; }
+.card.bg-success .fa-2x, .card.bg-success i.fas { color: var(--success); opacity: 0.85; }
+.card.bg-warning .fa-2x, .card.bg-warning i.fas { color: var(--warning); opacity: 0.85; }
+.card.bg-danger  .fa-2x, .card.bg-danger  i.fas { color: var(--danger); opacity: 0.85; }
+.card.bg-info    .fa-2x, .card.bg-info    i.fas { color: var(--info); opacity: 0.85; }
+.card.bg-primary h5, .card.bg-success h5, .card.bg-warning h5, .card.bg-danger h5, .card.bg-info h5 {
+  color: var(--ink) !important; font-size: 1.6rem; font-weight: 700;
+}
+
+/* ---------- Buttons ---------- */
+.btn { border-radius: var(--radius-sm); font-weight: 600; font-size: 0.84rem; padding: 0.45rem 0.9rem; }
+.btn-primary { background: var(--accent); border-color: var(--accent); }
+.btn-primary:hover, .btn-primary:focus { background: var(--accent-dark); border-color: var(--accent-dark); }
+.btn-outline-primary { color: var(--accent-dark); border-color: var(--accent); }
+.btn-outline-primary:hover { background: var(--accent); border-color: var(--accent); }
+.btn-outline-secondary { color: var(--muted); border-color: var(--line); }
+.btn-outline-secondary:hover { background: var(--bg); color: var(--ink); border-color: var(--line); }
+.btn-success { background: var(--success); border-color: var(--success); }
+.btn-danger { background: var(--danger); border-color: var(--danger); }
+.btn-warning { background: var(--warning); border-color: var(--warning); color: #fff; }
+.btn-info { background: var(--info); border-color: var(--info); color: #fff; }
+.btn-sm { padding: 0.3rem 0.65rem; font-size: 0.78rem; }
+
+/* ---------- Tables ---------- */
+.table { color: var(--ink); font-size: 0.86rem; margin-bottom: 0; }
+.table thead th {
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--line);
+  padding: 0.7rem 0.9rem;
+}
+.table td { padding: 0.7rem 0.9rem; vertical-align: middle; border-color: var(--line); }
+.table-bordered { border: 1px solid var(--line); }
+.table-bordered td, .table-bordered th { border-color: var(--line); }
+.table-striped > tbody > tr:nth-of-type(odd) > * { background-color: rgba(196, 133, 63, 0.03); }
+.table-hover > tbody > tr:hover > * { background-color: var(--accent-soft); }
+.table-responsive { border-radius: var(--radius-sm); }
+
+/* ---------- Badges ---------- */
+.badge { font-weight: 600; font-size: 0.72rem; padding: 0.38em 0.65em; border-radius: 999px; }
+.badge.bg-success { background: var(--success-soft) !important; color: var(--success) !important; }
+.badge.bg-warning { background: var(--warning-soft) !important; color: var(--warning) !important; }
+.badge.bg-danger  { background: var(--danger-soft) !important; color: var(--danger) !important; }
+.badge.bg-info    { background: var(--info-soft) !important; color: var(--info) !important; }
+.badge.bg-primary { background: var(--accent-soft) !important; color: var(--accent-dark) !important; }
+.badge.bg-secondary { background: var(--bg) !important; color: var(--muted) !important; }
+
+/* A few older admin pages use Bootstrap 4-style "badge-*" modifiers, which
+   don't exist in Bootstrap 5 — the base .badge class defaults to white text,
+   so with no background supplied these were rendering invisible (white on
+   white). Alias them to the same treatment as their .bg-* equivalents. */
+.badge-success { background: var(--success-soft) !important; color: var(--success) !important; }
+.badge-warning { background: var(--warning-soft) !important; color: var(--warning) !important; }
+.badge-danger  { background: var(--danger-soft) !important;  color: var(--danger) !important; }
+.badge-info    { background: var(--info-soft) !important;    color: var(--info) !important; }
+.badge-primary { background: var(--accent-soft) !important;  color: var(--accent-dark) !important; }
+.badge-secondary, .badge-dark { background: var(--bg) !important; color: var(--muted) !important; }
+
+/* ---------- Alerts ---------- */
+.alert { border-radius: var(--radius-sm); border: 1px solid transparent; font-size: 0.86rem; }
+.alert-success { background: var(--success-soft); color: var(--success); border-color: rgba(21,128,61,0.15); }
+.alert-danger  { background: var(--danger-soft);  color: var(--danger);  border-color: rgba(185,28,28,0.15); }
+.alert-warning { background: var(--warning-soft); color: var(--warning); border-color: rgba(180,83,9,0.15); }
+.alert-info    { background: var(--info-soft);    color: var(--info);    border-color: rgba(29,78,216,0.15); }
+
+/* ---------- Forms ---------- */
+.form-control, .form-select {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(198, 133, 63, 0.15);
+}
+label, .form-label { font-weight: 600; font-size: 0.82rem; color: var(--ink); margin-bottom: 0.35rem; }
+
+/* ---------- Pagination ---------- */
+.pagination { gap: 0.2rem; }
+.page-link { border: 1px solid var(--line); color: var(--ink); border-radius: var(--radius-sm) !important; font-size: 0.82rem; }
+.page-item.active .page-link { background: var(--accent); border-color: var(--accent); }
+.page-item.disabled .page-link { color: var(--muted-soft); }
+
+/* ---------- Misc ---------- */
+.dropdown-menu { border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); font-size: 0.85rem; }
+.modal-content { border-radius: var(--radius); border: none; box-shadow: var(--shadow-md); }
+.modal-header { border-bottom: 1px solid var(--line); }
+.modal-footer { border-top: 1px solid var(--line); }
+hr { border-color: var(--line); }
+
+/* Stat / KPI icon chip (used by the redesigned dashboard cards) */
+.stat-card { display: flex; align-items: center; gap: 0.9rem; padding: 1.1rem; color: var(--ink); transition: background 0.15s ease; border-radius: var(--radius); }
+.stat-card:hover { background: var(--bg); color: var(--ink); }
+.stat-icon {
+  width: 46px; height: 46px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem; flex-shrink: 0;
+}
+.stat-icon.tone-accent { background: var(--accent-soft); color: var(--accent-dark); }
+.stat-icon.tone-success { background: var(--success-soft); color: var(--success); }
+.stat-icon.tone-warning { background: var(--warning-soft); color: var(--warning); }
+.stat-icon.tone-danger { background: var(--danger-soft); color: var(--danger); }
+.stat-icon.tone-info { background: var(--info-soft); color: var(--info); }
+.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.stat-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+
+@media (max-width: 991px) {
+  .sidebar { position: fixed; left: -280px; height: 100vh; z-index: 1050; transition: left 0.2s ease; }
+  .sidebar.show { left: 0; }
+  .sidebar-toggle { display: inline-flex; }
+  .admin-content { padding: 1.1rem; }
+}

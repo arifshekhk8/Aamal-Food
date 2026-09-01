@@ -1,123 +1,110 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Admin Panel{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <!-- Custom CSS -->
-    <style>
-        .sidebar {
-            min-height: 100vh;
-            background-color: #343a40;
-            color: white;
-        }
-        .sidebar .nav-link {
-            color: rgba(255, 255, 255, 0.8);
-            margin-bottom: 5px;
-        }
-        .sidebar .nav-link:hover {
-            color: white;
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-        .sidebar .nav-link.active {
-            color: white;
-            background-color: rgba(255, 255, 255, 0.2);
-        }
-        .sidebar .nav-link i {
-            margin-right: 10px;
-        }
-        .main-content {
-            padding: 20px;
-        }
-        .card-dashboard {
-            border-left: 4px solid;
-            border-radius: 4px;
-        }
-        .card-dashboard.primary {
-            border-left-color: #007bff;
-        }
-        .card-dashboard.success {
-            border-left-color: #28a745;
-        }
-        .card-dashboard.warning {
-            border-left-color: #ffc107;
-        }
-        .card-dashboard.danger {
-            border-left-color: #dc3545;
-        }
-    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Admin design system -->
+    <link rel="stylesheet" href="{% static 'admin_panel/css/admin.css' %}">
+
     {% block extra_css %}{% endblock %}
 </head>
 <body>
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-2 sidebar p-0">
-                <div class="p-3 text-center">
-                    <h4>Admin Panel</h4>
+    <div class="admin-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="adminSidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-mark">A</div>
+                <div class="sidebar-brand-text">
+                    <strong>Aamal Foods</strong>
+                    <span>Admin Panel</span>
                 </div>
-                <hr class="my-2">
-                <ul class="nav flex-column">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.path == '/management/' %}active{% endif %}" href="{% url 'admin_panel:dashboard' %}">
-                            <i class="fas fa-tachometer-alt"></i> Dashboard
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'inventory' in request.path %}active{% endif %}" href="{% url 'admin_panel:inventory_list' %}">
-                            <i class="fas fa-boxes"></i> Inventory
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'customer' in request.path %}active{% endif %}" href="{% url 'admin_panel:customer_list' %}">
-                            <i class="fas fa-users"></i> Customers
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'staff' in request.path %}active{% endif %}" href="{% url 'admin_panel:staff_list' %}">
-                            <i class="fas fa-user-tie"></i> Staff
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'order' in request.path %}active{% endif %}" href="{% url 'admin_panel:order_list' %}">
-                            <i class="fas fa-shopping-cart"></i> Orders
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if 'payment' in request.path %}active{% endif %}" href="{% url 'admin_panel:payment_list' %}">
-                            <i class="fas fa-money-bill-wave"></i> Payments
-                        </a>
-                        <div class="pl-4 {% if 'payment' not in request.path %}d-none{% endif %}">
-                            <a class="nav-link py-1 {% if 'payments/analytics' in request.path %}active{% endif %}" href="{% url 'admin_panel:payment_analytics' %}">
-                                <i class="fas fa-chart-line"></i> Analytics
-                            </a>
-                            <a class="nav-link py-1 {% if 'payments/reminders' in request.path %}active{% endif %}" href="{% url 'admin_panel:payment_reminders' %}">
-                                <i class="fas fa-bell"></i> Reminders
-                            </a>
-                        </div>
-                    </li>
-
-                </ul>
             </div>
-            
-            <!-- Main Content -->
-            <div class="col-md-10 main-content">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h2>{% block page_title %}Dashboard{% endblock %}</h2>
-                    <div>
-                        <span class="me-3">Welcome, Admin</span>
-                        <a href="/admin/logout/" class="btn btn-sm btn-outline-secondary">
-                            <i class="fas fa-sign-out-alt"></i> Logout
-                        </a>
-                    </div>
+
+            <nav class="sidebar-nav">
+                <div class="sidebar-section-label">Overview</div>
+                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'admin_panel:dashboard' %}">
+                    <i class="fas fa-gauge-high"></i> Dashboard
+                </a>
+
+                <div class="sidebar-section-label">Catalog &amp; Stock</div>
+                <a class="nav-link {% if 'inventory' in request.path %}active{% endif %}" href="{% url 'admin_panel:inventory_list' %}">
+                    <i class="fas fa-boxes-stacked"></i> Inventory
+                </a>
+
+                <div class="sidebar-section-label">People</div>
+                <a class="nav-link {% if 'customers' in request.path %}active{% endif %}" href="{% url 'admin_panel:customer_list' %}">
+                    <i class="fas fa-users"></i> Customers
+                </a>
+                <a class="nav-link {% if 'staff' in request.path %}active{% endif %}" href="{% url 'admin_panel:staff_list' %}">
+                    <i class="fas fa-id-badge"></i> Staff
+                </a>
+
+                <div class="sidebar-section-label">Sales</div>
+                <a class="nav-link {% if 'orders' in request.path %}active{% endif %}" href="{% url 'admin_panel:order_list' %}">
+                    <i class="fas fa-cart-shopping"></i> Orders
+                </a>
+                <a class="nav-link {% if request.path == '/admin_panel/payments/' %}active{% endif %}" href="{% url 'admin_panel:payment_list' %}">
+                    <i class="fas fa-money-bill-wave"></i> Payments
+                </a>
+                <div class="nav-sub">
+                    <a class="nav-link {% if 'payments/analytics' in request.path %}active{% endif %}" href="{% url 'admin_panel:payment_analytics' %}">
+                        <i class="fas fa-chart-line"></i> Analytics
+                    </a>
+                    <a class="nav-link {% if 'payments/reminders' in request.path %}active{% endif %}" href="{% url 'admin_panel:payment_reminders' %}">
+                        <i class="fas fa-bell"></i> Reminders
+                    </a>
                 </div>
-                
+
+                <div class="sidebar-section-label">Reports</div>
+                <a class="nav-link {% if 'reports/sales' in request.path %}active{% endif %}" href="{% url 'admin_panel:sales_report' %}">
+                    <i class="fas fa-chart-pie"></i> Sales Report
+                </a>
+                <a class="nav-link {% if 'reports/inventory' in request.path %}active{% endif %}" href="{% url 'admin_panel:inventory_report' %}">
+                    <i class="fas fa-warehouse"></i> Inventory Report
+                </a>
+            </nav>
+
+            <div class="sidebar-foot">Aamal Foods &copy; {% now "Y" %}</div>
+        </aside>
+
+        <!-- Main -->
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="sidebar-toggle" id="sidebarToggle" type="button" aria-label="Toggle menu">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+                </div>
+                <div class="admin-user">
+                    <div class="admin-user-avatar">{{ request.user.username|slice:":1"|upper }}</div>
+                    <div>
+                        <div class="admin-user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+                        <div class="admin-user-role">Administrator</div>
+                    </div>
+                    <form action="{% url 'admin_panel:logout' %}" method="post" class="d-inline ms-2">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="admin-content">
                 {% if messages %}
-                <div class="messages">
+                <div class="messages mb-3">
                     {% for message in messages %}
                     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
                         {{ message }}
@@ -126,19 +113,45 @@
                     {% endfor %}
                 </div>
                 {% endif %}
-                
+
                 {% block content %}{% endblock %}
-            </div>
+            </main>
         </div>
     </div>
-    
+
     <!-- Bootstrap JS Bundle with Popper -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- jQuery -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
+
+    <script>
+        var sidebarToggle = document.getElementById('sidebarToggle');
+        var sidebar = document.getElementById('adminSidebar');
+        if (sidebarToggle && sidebar) {
+            sidebarToggle.addEventListener('click', function () {
+                sidebar.classList.toggle('show');
+            });
+        }
+
+        // A few older admin pages still use Bootstrap 4's data-toggle/data-target/
+        // data-dismiss attributes. Bootstrap 5 only recognizes data-bs-* and checks
+        // for it at click time, so mirroring the legacy attributes onto their
+        // data-bs-* equivalents before any click happens is enough to make every
+        // existing "silently does nothing" modal/dropdown trigger work again.
+        (function () {
+            var legacyToBs = { 'data-toggle': 'data-bs-toggle', 'data-target': 'data-bs-target', 'data-dismiss': 'data-bs-dismiss' };
+            Object.keys(legacyToBs).forEach(function (legacy) {
+                document.querySelectorAll('[' + legacy + ']').forEach(function (el) {
+                    if (!el.hasAttribute(legacyToBs[legacy])) {
+                        el.setAttribute(legacyToBs[legacy], el.getAttribute(legacy));
+                    }
+                });
+            });
+        })();
+    </script>
+
     {% block extra_js %}{% endblock %}
 </body>
 </html>
